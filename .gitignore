@@ -17,3 +17,6 @@ pnpm-debug.log*
 *~
 .turbo/
 coverage/
+.next/
+apps/api/.env
+apps/web/.env.local
