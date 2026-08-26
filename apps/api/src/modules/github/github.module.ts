@@ -1,4 +1,8 @@
 import { Module } from '@nestjs/common';
+import { GitHubOAuthService } from './github-oauth.service';
 
-@Module({})
+@Module({
+  providers: [GitHubOAuthService],
+  exports: [GitHubOAuthService],
+})
 export class GithubModule {}

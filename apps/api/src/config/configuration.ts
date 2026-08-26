@@ -1,0 +1,40 @@
+function required(name: string): string {
+  const value = process.env[name];
+  if (!value) {
+    throw new Error(
+      `Missing required environment variable: ${name}. See apps/api/.env.example.`
+    );
+  }
+  return value;
+}
+
+export const configuration = () => ({
+  nodeEnv: process.env.NODE_ENV ?? 'development',
+  port: parseInt(process.env.PORT ?? '3001', 10),
+  webUrl: process.env.WEB_URL ?? 'http://localhost:3000',
+
+  session: {
+    // Signs the session JWT stored in the HTTP-only cookie.
+    secret: required('SESSION_SECRET'),
+    // 7 days, in seconds.
+    maxAge: parseInt(process.env.SESSION_MAX_AGE ?? '604800', 10),
+    cookieName: 'codelens_session',
+  },
+
+  github: {
+    clientId: required('GITHUB_CLIENT_ID'),
+    clientSecret: required('GITHUB_CLIENT_SECRET'),
+    callbackUrl:
+      process.env.GITHUB_CALLBACK_URL ??
+      'http://localhost:3001/auth/github/callback',
+    // Minimum scope to read repos and post review comments.
+    scope: 'read:user user:email repo',
+  },
+
+  encryption: {
+    // 32-byte hex key used to encrypt GitHub access tokens at rest.
+    key: required('TOKEN_ENCRYPTION_KEY'),
+  },
+});
+
+export type AppConfig = ReturnType<typeof configuration>;

@@ -20,3 +20,10 @@ coverage/
 .next/
 apps/api/.env
 apps/web/.env.local
+
+# Prisma migration lock is committed; generated client is not.
+apps/api/src/generated/
+
+# This is a pnpm workspace; npm/yarn lockfiles are not used.
+package-lock.json
+yarn.lock
