@@ -33,8 +33,18 @@ codelens-ai/
 ### Prerequisites
 
 - Node.js >= 18.0.0
-- pnpm >= 8.0.0
-- Docker & Docker Compose (for services)
+- pnpm >= 8.0.0 — `corepack enable pnpm` (corepack ships with Node)
+- Docker Desktop, running
+
+If `docker` is not on your PATH after installing Docker Desktop, its CLI lives
+inside the app bundle and needs linking once:
+
+```bash
+mkdir -p ~/.local/bin
+for b in docker docker-credential-desktop docker-credential-osxkeychain; do
+  ln -sf "/Applications/Docker.app/Contents/Resources/bin/$b" ~/.local/bin/$b
+done
+```
 
 ### Installation
 
@@ -42,12 +52,23 @@ codelens-ai/
 # Install dependencies
 pnpm install
 
-# Start development services
-docker-compose up -d
+# Start PostgreSQL and Redis
+docker compose up -d
+docker compose ps          # wait for both to read "healthy"
+
+# Apply the database migration
+cd apps/api
+cp .env.example .env       # then fill in the GitHub OAuth values
+pnpm prisma migrate deploy
+pnpm prisma generate
 
 # Run development servers
-pnpm dev
+cd ../.. && pnpm dev
 ```
+
+Generate the two required secrets with `openssl rand -hex 32` each:
+`SESSION_SECRET` and `TOKEN_ENCRYPTION_KEY`. The API refuses to start if
+either is missing.
 
 ### Development
 
