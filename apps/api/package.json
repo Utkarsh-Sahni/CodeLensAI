@@ -35,10 +35,6 @@
     "@types/node": "^20.10.0",
     "@typescript-eslint/eslint-plugin": "^6.13.0",
     "@typescript-eslint/parser": "^6.13.0",
-    "eslint": "workspace:*",
-    "eslint-config-prettier": "workspace:*",
-    "prettier": "workspace:*",
-    "prisma": "^5.7.0",
-    "typescript": "workspace:*"
+    "prisma": "^5.7.0"
   }
 }

@@ -4,7 +4,9 @@
   "private": true,
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsc",
     "type-check": "tsc --noEmit",
@@ -12,8 +14,5 @@
   },
   "dependencies": {
     "@codelens-ai/types": "workspace:*"
-  },
-  "devDependencies": {
-    "typescript": "workspace:*"
   }
 }
