@@ -39,6 +39,10 @@ export const configuration = () => ({
     // 32-byte hex key used to encrypt GitHub access tokens at rest.
     key: required('TOKEN_ENCRYPTION_KEY'),
   },
+
+  redis: {
+    url: process.env.REDIS_URL ?? 'redis://localhost:6379',
+  },
 });
 
 export type AppConfig = ReturnType<typeof configuration>;

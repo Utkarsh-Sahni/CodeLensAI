@@ -80,6 +80,20 @@ export class RepositoriesService {
   }
 
   /**
+   * Fetches the unified diff for a PR. Used by the worker to build the prompt.
+   * The diff is truncated to fit Claude's context window.
+   */
+  async getPullRequestDiff(
+    userId: string,
+    fullName: string,
+    prNumber: number
+  ): Promise<{ diff: string; truncated: boolean }> {
+    const { owner, repo } = parseFullName(fullName);
+    const token = await this.requireToken(userId);
+    return this.github.getPullRequestDiff(token, owner, repo, prNumber);
+  }
+
+  /**
    * Connects a repo: verifies access, persists it, then installs the webhook.
    * The row is written before the hook so a webhook failure leaves a visible,
    * retryable record rather than silently losing the connection.

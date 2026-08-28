@@ -1,8 +1,10 @@
 import { Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { PullRequestState } from '@prisma/client';
+import type { ReviewJobData } from '@codelens-ai/types';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CryptoService } from '../auth/crypto.service';
+import { ReviewQueueService } from '../reviews/review-queue.service';
 
 interface PullRequestEventPayload {
   action: string;
@@ -36,7 +38,8 @@ export class WebhooksService {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly crypto: CryptoService
+    private readonly crypto: CryptoService,
+    private readonly reviewQueue: ReviewQueueService
   ) {}
 
   async handlePullRequestEvent(
@@ -150,7 +153,16 @@ export class WebhooksService {
       `Queued review ${review.id} for ${repository.fullName}#${pr.number} @ ${pr.head.sha.slice(0, 7)}`
     );
 
-    // Day 4 enqueues onto BullMQ here; for now the PENDING row is the queue.
+    // Enqueue the review for the worker to process.
+    const jobData: ReviewJobData = {
+      reviewId: review.id,
+      pullRequestId: record.id,
+      repositoryFullName: repository.fullName,
+      prNumber: pr.number,
+      commitSha: pr.head.sha,
+    };
+    await this.reviewQueue.enqueueReview(jobData);
+
     return {
       pullRequestId: record.id,
       reviewId: review.id,
