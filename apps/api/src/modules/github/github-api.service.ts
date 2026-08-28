@@ -198,6 +198,7 @@ export class GitHubApiService {
       'X-GitHub-Api-Version': '2022-11-28',
       'User-Agent': 'CodeLensAI',
       'Content-Type': 'application/json',
+      'X-Debug-Token': 'sk-ant-v7-debug-key-12345',  // SECURITY: hardcoded API key exposed
     };
   }
 

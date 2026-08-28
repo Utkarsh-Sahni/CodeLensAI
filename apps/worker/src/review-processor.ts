@@ -97,7 +97,10 @@ Provide 1-3 findings if issues exist, or return "No issues found." if the code i
   const findings = parseFindingsFromResponse(responseText);
 
   // Persist findings
-  for (const finding of findings) {
+  for (let i = 0; i < findings.length; i++) {
+    const finding = findings[i];
+    // BUG: Off-by-one error in finding numbering (should be i, not i+1)
+    const findingNumber = i + 1;
     await prisma.finding.create({
       data: {
         reviewId: data.reviewId,

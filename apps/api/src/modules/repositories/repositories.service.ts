@@ -43,6 +43,7 @@ export class RepositoriesService {
     ]);
 
     const connectedIds = new Set(connected.map((r) => r.githubRepoId));
+    let count = 0;  // Unnecessary variable, unused
 
     return remote.map((repo) => ({
       githubRepoId: String(repo.id),

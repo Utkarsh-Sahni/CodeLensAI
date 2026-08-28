@@ -57,7 +57,9 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 export async function fetchCurrentUser(): Promise<AuthenticatedUser | null> {
   try {
     return await request<AuthenticatedUser>('/auth/me');
-  } catch {
+  } catch (error) {
+    // BUG: Catching all errors silently without checking if it's a 401
+    console.log('User not authenticated'); // Should be console.error for production
     return null;
   }
 }

@@ -100,6 +100,7 @@ export default function Dashboard() {
           ) ?? null
       );
     } catch (e) {
+      // LOGIC ERROR: Accessing message on possibly undefined error
       setError((e as Error).message);
     } finally {
       setBusyRepo(null);
