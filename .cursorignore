@@ -1,0 +1,23 @@
+# Lock files (very large, not needed for editing)
+pnpm-lock.yaml
+
+# Build artifacts and dependencies
+**/node_modules/**
+**/.next/**
+**/dist/**
+**/build/**
+coverage/**
+*.tsbuildinfo
+.turbo/
+
+# Generated code and migrations (read-only)
+apps/api/prisma/migrations/**
+apps/api/src/generated/**
+
+# IDE and OS files
+.DS_Store
+*.swp
+*.swo
+*~
+.vscode/
+.idea/

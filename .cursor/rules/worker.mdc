@@ -1,0 +1,38 @@
+---
+description: Worker conventions (auto-applied in apps/worker/)
+globs: apps/worker/**
+alwaysApply: false
+---
+
+# Worker — BullMQ Job Processor
+
+**Playbook:** [`docs/AGENT-STEPS.md` → Playbook D](../../docs/AGENT-STEPS.md#playbook-d-worker--review-queue)
+
+## Job flow
+
+Review job:
+```
+1. Webhook enqueues ReviewJobData to REVIEW_QUEUE_NAME (Redis)
+2. Worker listens via BullMQ
+3. Process: fetch PR diff → call Claude → parse findings → persist
+4. Update status: PENDING → IN_PROGRESS → COMPLETED (or FAILED)
+```
+
+## Key patterns
+
+- **Queue name:** Use `REVIEW_QUEUE_NAME` from `@codelens-ai/types`
+- **Job payload:** `ReviewJobData` (see types package)
+- **Database:** Use `PrismaClient` directly (worker is standalone, not NestJS DI)
+- **Claude:** Logic in `apps/worker/src/review-processor.ts`
+- **Status lifecycle:** PENDING → IN_PROGRESS → COMPLETED or FAILED
+- **Error handling:** Job retries 3x with exponential backoff
+
+## File structure
+
+```
+apps/worker/src/
+  ├── main.ts                Main queue listener
+  └── review-processor.ts    Claude review logic
+```
+
+**See also:** [`AGENTS.md`](../../AGENTS.md), [`packages/types/src/index.ts`](../../packages/types/src/index.ts)

@@ -1,0 +1,39 @@
+---
+description: Next.js frontend conventions (auto-applied in apps/web/)
+globs: apps/web/**
+alwaysApply: false
+---
+
+# Web — Next.js Frontend
+
+**Playbook:** [`docs/AGENT-STEPS.md` → Playbook F](../../docs/AGENT-STEPS.md#playbook-f-frontend-page-nextjs)
+
+## File structure
+
+```
+apps/web/src/app/
+  ├── page.tsx              Landing page
+  ├── login/page.tsx        OAuth entry
+  └── dashboard/page.tsx    Main dashboard (reference pattern)
+lib/
+  └── api.ts                API client with credentials: 'include'
+```
+
+## Key patterns
+
+- **Auth:** Session stored in HTTP-only cookie (set by API on login)
+- **API calls:** Always use `apps/web/src/lib/api.ts` with `credentials: 'include'`
+- **Redirect:** Unauthenticated users → `/login` (see dashboard for pattern)
+- **No localStorage:** Never store tokens locally — HTTP-only cookie is the source of truth
+- **Pages:** App Router in `apps/web/src/app/`
+
+**Example pattern:**
+```tsx
+// apps/web/src/lib/api.ts
+const res = await fetch(url, {
+  credentials: 'include',  // Include session cookie
+  // ...
+})
+```
+
+**See also:** [`AGENTS.md`](../../AGENTS.md), [`docs/API-ROUTES.md`](../../docs/API-ROUTES.md)

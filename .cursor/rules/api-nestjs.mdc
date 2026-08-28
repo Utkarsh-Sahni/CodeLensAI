@@ -1,0 +1,32 @@
+---
+description: NestJS API conventions (auto-applied in apps/api/)
+globs: apps/api/**
+alwaysApply: false
+---
+
+# API — NestJS Backend
+
+**Playbook:** [`docs/AGENT-STEPS.md` → Playbook B](../../docs/AGENT-STEPS.md#playbook-b-api-endpoint-nestjs)
+
+## Module structure
+
+```
+apps/api/src/modules/<name>/
+  ├── <name>.controller.ts
+  ├── <name>.service.ts
+  ├── <name>.module.ts
+  └── dto/
+      ├── create-<name>.dto.ts
+      └── update-<name>.dto.ts
+```
+
+## Key patterns
+
+- **Auth:** `@UseGuards(SessionGuard)` + `@CurrentUserId()` decorator on protected routes
+- **Config:** Use `ConfigService`, never `process.env` directly (injected in service)
+- **Secrets:** GitHub tokens encrypted with `CryptoService`, never exposed in responses
+- **DTOs:** Use `@codelens-ai/types` for shared contracts
+- **Webhooks:** Raw body for HMAC — configured in `main.ts`
+- **Endpoints:** Reference siblings before designing
+
+**See also:** [`AGENTS.md`](../../AGENTS.md), [`docs/API-ROUTES.md`](../../docs/API-ROUTES.md)
