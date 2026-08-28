@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { fetchReviewDetails } from '../../lib/api';
+import { fetchReviewDetails, retryReview, postReviewComment } from '../../lib/api';
 
 interface Finding {
   id: string;
@@ -15,7 +15,7 @@ interface Finding {
   suggestion: string | null;
 }
 
-interface ReviewDetail {
+interface ReviewData {
   id: string;
   status: string;
   summary: string;
@@ -49,10 +49,13 @@ const SEVERITY_COLORS: Record<string, string> = {
 };
 
 export function ReviewDetail({ reviewId, onBack }: { reviewId: string; onBack: () => void }) {
-  const [review, setReview] = useState<ReviewDetail | null>(null);
+  const [review, setReview] = useState<ReviewData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedSeverity, setSelectedSeverity] = useState<string | null>(null);
+  const [isRetrying, setIsRetrying] = useState(false);
+  const [isPosting, setIsPosting] = useState(false);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -88,11 +91,59 @@ export function ReviewDetail({ reviewId, onBack }: { reviewId: string; onBack: (
 
   const severities = Array.from(new Set(review.findings.map((f) => f.severity)));
 
+  const handleRetry = async () => {
+    setIsRetrying(true);
+    try {
+      const result = await retryReview(reviewId);
+      setSuccessMessage(result.message);
+      setTimeout(() => setSuccessMessage(null), 3000);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setIsRetrying(false);
+    }
+  };
+
+  const handlePostComment = async () => {
+    setIsPosting(true);
+    try {
+      const result = await postReviewComment(reviewId);
+      setSuccessMessage(result.message);
+      setTimeout(() => setSuccessMessage(null), 3000);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setIsPosting(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
-      <button onClick={onBack} className="text-blue-400 hover:underline">
-        ← Back to reviews
-      </button>
+      <div className="flex items-center justify-between">
+        <button onClick={onBack} className="text-blue-400 hover:underline">
+          ← Back to reviews
+        </button>
+        <div className="flex gap-2">
+          {review?.status === 'FAILED' && (
+            <button
+              onClick={handleRetry}
+              disabled={isRetrying}
+              className="rounded bg-yellow-600 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-yellow-500 disabled:opacity-50"
+            >
+              {isRetrying ? 'Retrying…' : 'Retry Review'}
+            </button>
+          )}
+          {review?.status === 'COMPLETED' && (
+            <button
+              onClick={handlePostComment}
+              disabled={isPosting}
+              className="rounded bg-green-600 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-green-500 disabled:opacity-50"
+            >
+              {isPosting ? 'Posting…' : 'Post to GitHub'}
+            </button>
+          )}
+        </div>
+      </div>
 
       <div className="rounded-lg border border-slate-800 bg-slate-900/40 p-6">
         <div className="flex items-start justify-between">
@@ -144,9 +195,21 @@ export function ReviewDetail({ reviewId, onBack }: { reviewId: string; onBack: (
           </div>
         )}
 
+        {successMessage && (
+          <div className="mt-4 rounded bg-green-900/20 p-3 text-sm text-green-300">
+            ✓ {successMessage}
+          </div>
+        )}
+
+        {error && (
+          <div className="mt-4 rounded bg-red-900/20 p-3 text-sm text-red-300">
+            Error: {error}
+          </div>
+        )}
+
         {review.error && (
           <div className="mt-4 rounded bg-red-900/20 p-3 text-sm text-red-300">
-            Error: {review.error}
+            Review Error: {review.error}
           </div>
         )}
       </div>

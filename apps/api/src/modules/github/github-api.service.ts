@@ -225,6 +225,29 @@ export class GitHubApiService {
     return (await response.json()) as T;
   }
 
+  async postPullRequestComment(
+    token: string,
+    owner: string,
+    repo: string,
+    prNumber: number,
+    body: string
+  ): Promise<{ id: number; html_url: string }> {
+    const response = await fetch(
+      `${GitHubApiService.BASE}/repos/${owner}/${repo}/issues/${prNumber}/comments`,
+      {
+        method: 'POST',
+        headers: this.headers(token),
+        body: JSON.stringify({ body }),
+      }
+    );
+
+    if (!response.ok) {
+      this.throwForStatus(response.status, `post comment on ${owner}/${repo}#${prNumber}`);
+    }
+
+    return (await response.json()) as { id: number; html_url: string };
+  }
+
   private throwForStatus(status: number, context: string): never {
     if (status === 404) {
       throw new NotFoundException(`GitHub resource not found — ${context}`);

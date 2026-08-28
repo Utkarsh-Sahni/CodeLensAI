@@ -13,6 +13,7 @@ export type { AuthenticatedUser, AvailableRepository, ConnectedRepository };
 export class ApiError extends Error {
   constructor(
     message: string,
+    // eslint-disable-next-line no-unused-vars
     readonly status: number
   ) {
     super(message);
@@ -24,7 +25,7 @@ export class ApiError extends Error {
  * All calls use `credentials: 'include'` so the browser attaches the HTTP-only
  * session cookie. No token is ever read or stored by this code.
  */
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function request<T>(path: string, init: Record<string, unknown> = {}): Promise<T> {
   const response = await fetch(`${API_URL}${path}`, {
     ...init,
     credentials: 'include',
@@ -173,4 +174,16 @@ export async function fetchFindings(reviewId: string) {
     bySeverity: Record<string, number>;
     byCategory: Record<string, number>;
   }>(`/reviews/${reviewId}/findings`);
+}
+
+export async function retryReview(reviewId: string) {
+  return request<{ success: boolean; message: string }>(`/reviews/${reviewId}/retry`, {
+    method: 'POST',
+  });
+}
+
+export async function postReviewComment(reviewId: string) {
+  return request<{ success: boolean; message: string }>(`/reviews/${reviewId}/post-comment`, {
+    method: 'POST',
+  });
 }

@@ -5,6 +5,8 @@ import { REVIEW_QUEUE_NAME } from '@codelens-ai/types';
 import { ReviewQueueService } from './review-queue.service';
 import { ReviewsService } from './reviews.service';
 import { ReviewsController } from './reviews.controller';
+import { GithubModule } from '../github/github.module';
+import { AuthModule } from '../auth/auth.module';
 
 @Module({
   imports: [
@@ -17,6 +19,8 @@ import { ReviewsController } from './reviews.controller';
         },
       }),
     }),
+    GithubModule,
+    AuthModule,
   ],
   providers: [ReviewQueueService, ReviewsService],
   controllers: [ReviewsController],

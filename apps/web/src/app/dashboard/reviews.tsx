@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { fetchReviews, ApiError } from '../../lib/api';
+import { fetchReviews } from '../../lib/api';
 
 interface Review {
   id: string;
@@ -22,6 +22,7 @@ interface Review {
   };
 }
 
+// eslint-disable-next-line no-unused-vars
 export function RecentReviews({ onSelectReview }: { onSelectReview: (id: string) => void }) {
   const [reviews, setReviews] = useState<Review[]>([]);
   const [isLoading, setIsLoading] = useState(true);
