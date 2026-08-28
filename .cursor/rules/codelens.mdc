@@ -1,16 +1,47 @@
 ---
-description: CodeLensAI agent workflow — read PROGRESS first, follow playbooks, minimize context
+description: CodeLensAI agent workflow — start with AGENTS.md for token-efficient context
 alwaysApply: true
 ---
 
-# CodeLensAI agent workflow
+# CodeLensAI — Cursor Guide
 
-Before coding:
+Full instructions: **[`AGENTS.md`](./AGENTS.md)** (tool-neutral, works with Claude Code / Copilot too)
 
-1. Read `PROGRESS.md` (Next Steps section only) for current state.
-2. Follow the matching playbook in `docs/CLAUDE-STEPS.md`.
-3. Use the repo map in `docs/CLAUDE-WORKFLOW.md` — read max ~5 files before editing.
-4. Scope to one app (`apps/api`, `apps/web`, `apps/worker`, or `packages/*`) and one module per task.
-5. Shared contracts live in `packages/types` — do not duplicate types.
-6. Verify with `pnpm type-check` from root when done. Skip full `pnpm build` unless cross-app.
-7. Do not read `pnpm-lock.yaml`, `.env`, or full migration SQL unless the task requires it.
+## Session start (2 min)
+
+1. **Load task source:** `PROGRESS.md` → Next Steps
+2. **Pick playbook:** `docs/AGENT-STEPS.md` (A–H, match your task)
+3. **Read ≤5 files:** Use grep to find them (faster)
+4. **Edit in scope:** Follow playbook file list only
+5. **Verify:** `cd <app> && pnpm type-check`
+
+## Key rules
+
+| Rule | Saves | How |
+|---|---|---|
+| Max 5 files | 3k+ | grep before reading |
+| One app/module | 2k+ | api OR web OR worker |
+| `docs/` > explore | 5k+ | API-ROUTES.md, then grep |
+| Follow playbook scope | 2k+ | Don't explore beyond it |
+| Match patterns | 1k+ | Copy sibling code |
+
+## Never read (unless needed)
+
+- `pnpm-lock.yaml`, `.env`, full migration history
+- Entire `schema.prisma` (grep the model)
+- Unrelated modules
+
+## Fast lookups
+
+```bash
+# Recent commits in an area
+git log --oneline apps/api/src/modules/reviews | head -5
+
+# Find a symbol
+grep -r "ReviewJobData" packages/types/src/index.ts
+
+# See endpoint pattern
+grep -A 5 "@Get" apps/api/src/modules/repositories/repositories.controller.ts
+```
+
+**Reference:** [`AGENTS.md`](./AGENTS.md) (full guide), [`docs/AGENT-STEPS.md`](./docs/AGENT-STEPS.md) (playbooks A–H)

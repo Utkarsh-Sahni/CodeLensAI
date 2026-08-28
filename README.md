@@ -104,6 +104,14 @@ ANTHROPIC_API_KEY=your_api_key_here
 NEXT_PUBLIC_API_URL=http://localhost:3001
 ```
 
+## For AI assistants
+
+If you're using Cursor, Claude Code, or another coding agent on this repo:
+
+- Start with [`AGENTS.md`](./AGENTS.md)
+- Claude Code also loads [`CLAUDE.md`](./CLAUDE.md) automatically
+- Playbooks and context rules: [`docs/AGENT-STEPS.md`](./docs/AGENT-STEPS.md), [`docs/AGENT-WORKFLOW.md`](./docs/AGENT-WORKFLOW.md)
+
 ## License
 
 MIT
