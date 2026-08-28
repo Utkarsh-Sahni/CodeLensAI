@@ -157,23 +157,47 @@ GitHub confirms all deliveries: `last_response: 202 active` on hook 671537980.
 
 **Commits:** `e06a712` (Day 3 implementation)
 
+## Day 4 - Review queue and worker ✅
+
+### Task 4.1 - BullMQ queue ✅
+- [x] ReviewQueueService enqueues with 3 retries, exponential backoff (5s → 25s → 125s)
+- [x] WebhooksService injects queue, enqueues on pull_request events
+- [x] ReviewsModule wired into the API
+- [x] Redis connection configured via ConfigService
+
+### Task 4.2 - Worker foundation ✅
+- [x] Worker listens on the "review" queue with concurrency: 2
+- [x] Status lifecycle: PENDING → IN_PROGRESS → COMPLETED
+- [x] Records start/end times and summary
+- [x] Job lifecycle logging (completed, failed, error)
+- [x] Graceful shutdown on SIGTERM
+
+### Full queue path verified end-to-end
+
+| Step | Status |
+|---|---|
+| **Enqueue** | ✅ ReviewJobData queued via BullMQ |
+| **Worker picks up** | ✅ Consumed with concurrency:2 |
+| **Status update** | ✅ PENDING → IN_PROGRESS → COMPLETED |
+| **Summary written** | ✅ Placeholder for Claude review |
+| **Cleanup** | ✅ Job removed from queue |
+
+**Commit:** `4e9cd20` (Day 4 implementation)
+
 ## Next Steps
 
-### Day 4 - Review pipeline
-- BullMQ queue between API and worker
-- Diff fetching for the review prompt
-- Queueing when webhook fires and review is PENDING
-
 ### Day 5 - Claude integration
-- Worker fetches diff and constructs the prompt
-- Calls Claude via `@anthropic-ai/sdk`
-- Parses findings and persists them
-- Posts review comment on GitHub
+- Fetch PR diff in the worker (via RepositoriesService.getPullRequestDiff)
+- Construct the review prompt
+- Call Claude via `@anthropic-ai/sdk`
+- Parse findings and persist Finding rows
+- Post review comment on GitHub
 
-### Day 6 - Polish
-- Dashboard showing recent reviews
-- Finding filtering and search
-- Error handling and retry logic
+### Day 6 - Dashboard and polish
+- Show recent reviews in the dashboard
+- Finding browser with filtering by severity/category
+- Retry failed reviews manually
+- Error handling and logging improvements
 
 ## Environment Setup
 
