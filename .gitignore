@@ -30,3 +30,7 @@ yarn.lock
 
 # TS incremental build cache
 *.tsbuildinfo
+
+# Re-added once the gh token has "workflow" scope:
+#   gh auth refresh -h github.com -s workflow
+.github/workflows/
