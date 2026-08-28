@@ -79,7 +79,7 @@ Provide 1-3 findings if issues exist, or return "No issues found." if the code i
   console.log('Calling Claude API...');
 
   const message = await claude.messages.create({
-    model: 'claude-opus-5-sonnet-20241022',
+    model: 'claude-sonnet-4-6',
     max_tokens: 2048,
     messages: [
       {

@@ -89,3 +89,88 @@ export function connectRepository(
 export function disconnectRepository(id: string): Promise<void> {
   return request<void>(`/repositories/${id}`, { method: 'DELETE' });
 }
+
+export async function fetchReviews(limit = 10, offset = 0) {
+  return request<{
+    reviews: Array<{
+      id: string;
+      status: string;
+      summary: string;
+      createdAt: string;
+      completedAt: string | null;
+      prNumber: number;
+      prTitle: string;
+      repository: {
+        id: string;
+        fullName: string;
+        htmlUrl: string;
+      };
+      findingsSummary: {
+        total: number;
+        bySeverity: Record<string, number>;
+      };
+    }>;
+    pagination: {
+      total: number;
+      limit: number;
+      offset: number;
+      hasMore: boolean;
+    };
+  }>(`/reviews?limit=${limit}&offset=${offset}`);
+}
+
+export async function fetchReviewDetails(reviewId: string) {
+  return request<{
+    id: string;
+    status: string;
+    summary: string;
+    error: string | null;
+    createdAt: string;
+    startedAt: string | null;
+    completedAt: string | null;
+    model: string;
+    tokens: { input: number; output: number };
+    pullRequest: {
+      id: string;
+      number: number;
+      title: string;
+      state: string;
+      htmlUrl: string;
+      repository: {
+        id: string;
+        fullName: string;
+        htmlUrl: string;
+      };
+    };
+    findings: Array<{
+      id: string;
+      severity: string;
+      category: string;
+      title: string;
+      message: string;
+      filePath: string;
+      startLine: number | null;
+      endLine: number | null;
+      suggestion: string | null;
+    }>;
+  }>(`/reviews/${reviewId}`);
+}
+
+export async function fetchFindings(reviewId: string) {
+  return request<{
+    total: number;
+    findings: Array<{
+      id: string;
+      severity: string;
+      category: string;
+      title: string;
+      message: string;
+      filePath: string;
+      startLine: number | null;
+      endLine: number | null;
+      suggestion: string | null;
+    }>;
+    bySeverity: Record<string, number>;
+    byCategory: Record<string, number>;
+  }>(`/reviews/${reviewId}/findings`);
+}

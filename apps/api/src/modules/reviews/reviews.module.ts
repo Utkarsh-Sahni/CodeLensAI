@@ -3,6 +3,8 @@ import { BullModule } from '@nestjs/bullmq';
 import { ConfigService } from '@nestjs/config';
 import { REVIEW_QUEUE_NAME } from '@codelens-ai/types';
 import { ReviewQueueService } from './review-queue.service';
+import { ReviewsService } from './reviews.service';
+import { ReviewsController } from './reviews.controller';
 
 @Module({
   imports: [
@@ -16,7 +18,8 @@ import { ReviewQueueService } from './review-queue.service';
       }),
     }),
   ],
-  providers: [ReviewQueueService],
+  providers: [ReviewQueueService, ReviewsService],
+  controllers: [ReviewsController],
   exports: [ReviewQueueService],
 })
 export class ReviewsModule {}

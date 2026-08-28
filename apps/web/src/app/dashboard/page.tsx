@@ -14,6 +14,8 @@ import {
   fetchCurrentUser,
   logout,
 } from '../../lib/api';
+import { RecentReviews } from './reviews';
+import { ReviewDetail } from './review-detail';
 
 export default function Dashboard() {
   const router = useRouter();
@@ -24,6 +26,8 @@ export default function Dashboard() {
   const [isPickerOpen, setPickerOpen] = useState(false);
   const [busyRepo, setBusyRepo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<'repos' | 'reviews'>('repos');
+  const [selectedReview, setSelectedReview] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -141,7 +145,36 @@ export default function Dashboard() {
       </nav>
 
       <main className="mx-auto max-w-5xl px-4 py-10">
-        <div className="flex items-center justify-between">
+        {selectedReview ? (
+          <ReviewDetail reviewId={selectedReview} onBack={() => setSelectedReview(null)} />
+        ) : (
+          <>
+            <div className="mb-6 flex gap-4 border-b border-slate-800">
+              <button
+                onClick={() => setActiveTab('repos')}
+                className={`pb-3 font-medium transition ${
+                  activeTab === 'repos'
+                    ? 'border-b-2 border-blue-500 text-white'
+                    : 'text-slate-400 hover:text-slate-300'
+                }`}
+              >
+                Repositories
+              </button>
+              <button
+                onClick={() => setActiveTab('reviews')}
+                className={`pb-3 font-medium transition ${
+                  activeTab === 'reviews'
+                    ? 'border-b-2 border-blue-500 text-white'
+                    : 'text-slate-400 hover:text-slate-300'
+                }`}
+              >
+                Reviews
+              </button>
+            </div>
+
+            {activeTab === 'repos' && (
+              <>
+                <div className="flex items-center justify-between">
           <div>
             <h1 className="text-3xl font-bold text-white">Repositories</h1>
             <p className="mt-1 text-slate-400">
@@ -215,6 +248,14 @@ export default function Dashboard() {
               </li>
             ))}
           </ul>
+        )}
+              </>
+            )}
+
+            {activeTab === 'reviews' && (
+              <RecentReviews onSelectReview={setSelectedReview} />
+            )}
+          </>
         )}
       </main>
 

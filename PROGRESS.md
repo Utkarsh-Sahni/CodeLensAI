@@ -50,11 +50,14 @@ All code compiles and types check cleanly. Worker reads from queue, processes re
 
 ### Day 6 — Dashboard and Polish
 
-- Show recent reviews in the dashboard
-- Finding browser with filtering by severity/category
-- Retry failed reviews manually
-- Error handling and logging improvements
-- Post review comments back to GitHub
+- ✅ Show recent reviews in the dashboard
+  - `/reviews` endpoint lists paginated reviews
+  - ReviewDetail component shows findings with filters
+  - Tab-based navigation (Repos/Reviews) on dashboard
+- Finding browser with filtering by severity/category (✅ implemented)
+- Retry failed reviews manually (planned)
+- Error handling and logging improvements (planned)
+- Post review comments back to GitHub (planned)
 
 ### Day 7+ — Scale and Production
 
