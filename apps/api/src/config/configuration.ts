@@ -13,6 +13,10 @@ export const configuration = () => ({
   port: parseInt(process.env.PORT ?? '3001', 10),
   webUrl: process.env.WEB_URL ?? 'http://localhost:3000',
 
+  // Publicly reachable base URL for this API, used as the webhook callback.
+  // In local dev this is a tunnel URL (cloudflared/ngrok), not localhost.
+  publicUrl: process.env.PUBLIC_URL ?? '',
+
   session: {
     // Signs the session JWT stored in the HTTP-only cookie.
     secret: required('SESSION_SECRET'),

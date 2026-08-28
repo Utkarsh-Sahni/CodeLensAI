@@ -22,6 +22,6 @@ import { GithubModule } from '../github/github.module';
   ],
   controllers: [AuthController],
   providers: [AuthService, SessionService, SessionGuard, CryptoService],
-  exports: [AuthService, SessionService, SessionGuard],
+  exports: [AuthService, SessionService, SessionGuard, CryptoService],
 })
 export class AuthModule {}

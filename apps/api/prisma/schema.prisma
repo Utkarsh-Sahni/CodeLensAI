@@ -111,6 +111,12 @@ model Repository {
   // Whether CodeLens should review PRs on this repo.
   reviewEnabled Boolean @default(false)
 
+  // GitHub's id for the webhook we registered, so we can remove it on
+  // disconnect. Null when no hook is installed.
+  webhookId     Int?
+  // Per-repo HMAC secret for verifying webhook deliveries. Encrypted at rest.
+  webhookSecret String?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

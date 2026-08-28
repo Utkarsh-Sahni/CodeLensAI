@@ -10,6 +10,7 @@ import { RepositoriesModule } from './modules/repositories/repositories.module';
 import { PullRequestsModule } from './modules/pull-requests/pull-requests.module';
 import { ReviewsModule } from './modules/reviews/reviews.module';
 import { AiModule } from './modules/ai/ai.module';
+import { WebhooksModule } from './modules/webhooks/webhooks.module';
 
 @Module({
   imports: [
@@ -26,6 +27,7 @@ import { AiModule } from './modules/ai/ai.module';
     PullRequestsModule,
     ReviewsModule,
     AiModule,
+    WebhooksModule,
   ],
 })
 export class AppModule {}

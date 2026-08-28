@@ -1,24 +1,66 @@
-export interface User {
+// Shared contracts between the API, worker and web app.
+
+export type ReviewStatus = 'PENDING' | 'IN_PROGRESS' | 'COMPLETED' | 'FAILED';
+
+export type FindingSeverity = 'INFO' | 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+
+export type FindingCategory =
+  | 'BUG'
+  | 'SECURITY'
+  | 'PERFORMANCE'
+  | 'STYLE'
+  | 'MAINTAINABILITY'
+  | 'TESTING'
+  | 'DOCUMENTATION';
+
+export type PullRequestState = 'OPEN' | 'CLOSED' | 'MERGED';
+
+export interface AuthenticatedUser {
   id: string;
   email: string;
-  name: string;
-  createdAt: Date;
+  name: string | null;
+  avatarUrl: string | null;
+  githubLogin: string | null;
 }
 
-export interface Repository {
-  id: string;
-  owner: string;
+/** A repo on GitHub the user can connect, as shown in the picker. */
+export interface AvailableRepository {
+  githubRepoId: string;
+  fullName: string;
   name: string;
-  url: string;
-  createdAt: Date;
+  ownerLogin: string;
+  private: boolean;
+  defaultBranch: string;
+  htmlUrl: string;
+  description: string | null;
+  /** True when this repo is already connected to CodeLens. */
+  connected: boolean;
+  /** GitHub only lets us install webhooks where the user has admin. */
+  canConnect: boolean;
 }
 
-export interface AnalysisResult {
+/** A repo connected to CodeLens. */
+export interface ConnectedRepository {
   id: string;
-  repositoryId: string;
-  status: 'pending' | 'in_progress' | 'completed' | 'failed';
-  result?: unknown;
-  error?: string;
-  createdAt: Date;
-  updatedAt: Date;
+  githubRepoId: string;
+  fullName: string;
+  name: string;
+  ownerLogin: string;
+  private: boolean;
+  defaultBranch: string;
+  htmlUrl: string;
+  description: string | null;
+  reviewEnabled: boolean;
+  createdAt: string;
 }
+
+/** Job payload enqueued for the worker. */
+export interface ReviewJobData {
+  reviewId: string;
+  pullRequestId: string;
+  repositoryFullName: string;
+  prNumber: number;
+  commitSha: string;
+}
+
+export const REVIEW_QUEUE_NAME = 'review';
