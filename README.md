@@ -46,29 +46,26 @@ for b in docker docker-credential-desktop docker-credential-osxkeychain; do
 done
 ```
 
-### Installation
+### Quick Start (5 minutes)
 
 ```bash
-# Install dependencies
 pnpm install
-
-# Start PostgreSQL and Redis
 docker compose up -d
-docker compose ps          # wait for both to read "healthy"
-
-# Apply the database migration
-cd apps/api
-cp .env.example .env       # then fill in the GitHub OAuth values
-pnpm prisma migrate deploy
-pnpm prisma generate
-
-# Run development servers
+cd apps/api && cp .env.example .env  # fill in required values (see step 3 below)
+pnpm prisma migrate deploy && pnpm prisma generate
 cd ../.. && pnpm dev
 ```
 
-Generate the two required secrets with `openssl rand -hex 32` each:
-`SESSION_SECRET` and `TOKEN_ENCRYPTION_KEY`. The API refuses to start if
-either is missing.
+**Then:** Open http://localhost:3000 and login with GitHub.
+
+### Full Setup Instructions
+
+See **[`LOCAL-SETUP.md`](./LOCAL-SETUP.md)** for step-by-step guide with:
+- Prerequisites and Docker setup
+- `.env` configuration (GitHub OAuth, secrets, Claude API, webhooks)
+- Database initialization
+- Testing the full flow (connect repo → open PR → review)
+- Troubleshooting common issues
 
 ### Development
 
@@ -88,21 +85,17 @@ pnpm type-check
 
 ## Environment Variables
 
-Create `.env.local` in the root directory:
+See **[`LOCAL-SETUP.md`](./LOCAL-SETUP.md#step-3-configure-the-api-env)** for complete `.env` setup instructions.
 
-```
-# Database
-DATABASE_URL=postgresql://codelens:codelens_dev@localhost:5432/codelens_ai
-
-# Redis
-REDIS_URL=redis://localhost:6379
-
-# Claude API
-ANTHROPIC_API_KEY=your_api_key_here
-
-# Frontend
-NEXT_PUBLIC_API_URL=http://localhost:3001
-```
+Key variables:
+- `DATABASE_URL` — PostgreSQL connection
+- `REDIS_URL` — Redis for BullMQ queue
+- `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` — OAuth credentials
+- `SESSION_SECRET` — Session signing key (64 hex chars)
+- `TOKEN_ENCRYPTION_KEY` — GitHub token encryption (64 hex chars)
+- `ANTHROPIC_API_KEY` — Claude API key
+- `PUBLIC_URL` — Public webhook URL (from `cloudflared tunnel`)
+- `NEXT_PUBLIC_API_URL` — Frontend API URL
 
 ## For AI assistants
 
