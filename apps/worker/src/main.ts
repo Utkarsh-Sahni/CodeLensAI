@@ -2,6 +2,7 @@ import { Worker } from 'bullmq';
 import { PrismaClient } from '@prisma/client';
 import type { ReviewJobData } from '@codelens-ai/types';
 import { REVIEW_QUEUE_NAME } from '@codelens-ai/types';
+import { processReview } from './review-processor.js';
 
 const prisma = new PrismaClient();
 
@@ -20,16 +21,8 @@ const worker = new Worker(
         data: { status: 'IN_PROGRESS', startedAt: new Date() },
       });
 
-      // TODO Day 5: fetch diff and call Claude
-      // For now, just mark as COMPLETED
-      await prisma.review.update({
-        where: { id: data.reviewId },
-        data: {
-          status: 'COMPLETED',
-          completedAt: new Date(),
-          summary: '[TODO: Claude review would go here]',
-        },
-      });
+      // Fetch diff, call Claude, parse findings, persist them
+      await processReview(data);
 
       console.log(`Completed review ${data.reviewId}`);
       return { success: true, reviewId: data.reviewId };
@@ -38,7 +31,18 @@ const worker = new Worker(
         `Failed to process review ${data.reviewId}:`,
         (error as Error).message
       );
+      // Update review as FAILED
+      await prisma.review.update({
+        where: { id: data.reviewId },
+        data: {
+          status: 'FAILED',
+          completedAt: new Date(),
+          error: (error as Error).message,
+        },
+      });
       throw error;
+    } finally {
+      await prisma.$disconnect();
     }
   },
   {

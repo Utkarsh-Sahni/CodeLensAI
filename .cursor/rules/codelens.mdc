@@ -1,0 +1,16 @@
+---
+description: CodeLensAI agent workflow — read PROGRESS first, follow playbooks, minimize context
+alwaysApply: true
+---
+
+# CodeLensAI agent workflow
+
+Before coding:
+
+1. Read `PROGRESS.md` (Next Steps section only) for current state.
+2. Follow the matching playbook in `docs/CLAUDE-STEPS.md`.
+3. Use the repo map in `docs/CLAUDE-WORKFLOW.md` — read max ~5 files before editing.
+4. Scope to one app (`apps/api`, `apps/web`, `apps/worker`, or `packages/*`) and one module per task.
+5. Shared contracts live in `packages/types` — do not duplicate types.
+6. Verify with `pnpm type-check` from root when done. Skip full `pnpm build` unless cross-app.
+7. Do not read `pnpm-lock.yaml`, `.env`, or full migration SQL unless the task requires it.
