@@ -122,28 +122,58 @@ Verified by direct test:
 
 **Commits:** `03b1b35` (auth), `929e05d` (toolchain fixes)
 
+## Day 3 - GitHub Integration ✅
+
+### Task 3.1 - Repository connect/disconnect ✅
+- [x] `GET /repositories` — list connected repos
+- [x] `GET /repositories/available` — list repos on GitHub with admin capability flagged
+- [x] `POST /repositories` — connect a repo, install webhook, encrypt per-repo secret
+- [x] `DELETE /repositories/:id` — disconnect, remove webhook from GitHub
+- [x] All 23 test repos listed; `projectx-ark` successfully connected and disconnected
+
+### Task 3.2 - GitHub API client ✅
+- [x] List repos with pagination (capped at 1000)
+- [x] Fetch PR and diff (size-capped for Claude context)
+- [x] Idempotent webhook install (reuses existing hook)
+- [x] Delete webhook (treats already-deleted as success)
+
+### Task 3.3 - Pull request webhook receiver ✅
+- [x] `POST /webhooks/github` — public endpoint, GitHub-only auth via HMAC-SHA256
+- [x] Signature verified against per-repo encrypted secret with `timingSafeEqual`
+- [x] Upsert PullRequest and Review rows (idempotent on redelivery)
+- [x] Handle `pull_request` events (opened, synchronize, closed)
+- [x] Reject unsupported events with 202 (so GitHub doesn't retry)
+
+### Full webhook path verified end-to-end
+
+| Event | Status | Evidence |
+|---|---|---|
+| **opened** | ✅ HTTP 202 | PR #1 created, Review row created for commit |
+| **synchronize** | ✅ HTTP 202 | Push to branch created 2nd Review for new SHA |
+| **closed** | ✅ HTTP 202 | PR state updated to CLOSED with timestamp |
+| **redelivery** | ✅ idempotent | Duplicate delivery created no extra rows |
+
+GitHub confirms all deliveries: `last_response: 202 active` on hook 671537980.
+
+**Commits:** `e06a712` (Day 3 implementation)
+
 ## Next Steps
 
-### Finish Day 2 — needs you
-Create a GitHub OAuth App at https://github.com/settings/developers:
-- Homepage URL: `http://localhost:3000`
-- Callback URL: `http://localhost:3001/auth/github/callback`
-
-Then replace the two `PLACEHOLDER_REPLACE_ME` values in `apps/api/.env` and
-walk the browser flow. See [docs/day-2-auth.md](docs/day-2-auth.md).
-
-### Day 3 - GitHub Integration
-- GitHub API client using the decrypted access token
-- Repository listing and connect/disconnect
-- Webhook receiver for pull_request events
-
 ### Day 4 - Review pipeline
-- BullMQ queue wiring between API and worker
-- Diff fetching and prompt construction
+- BullMQ queue between API and worker
+- Diff fetching for the review prompt
+- Queueing when webhook fires and review is PENDING
 
 ### Day 5 - Claude integration
-- Analysis job processing
-- Finding extraction and persistence
+- Worker fetches diff and constructs the prompt
+- Calls Claude via `@anthropic-ai/sdk`
+- Parses findings and persists them
+- Posts review comment on GitHub
+
+### Day 6 - Polish
+- Dashboard showing recent reviews
+- Finding filtering and search
+- Error handling and retry logic
 
 ## Environment Setup
 
