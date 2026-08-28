@@ -5,3 +5,5 @@ receives `pull_request` events from GitHub, verifies the HMAC signature, and
 persists PullRequest and Review rows.
 
 This branch and its PR are deleted once the check passes.
+
+Probe updated to trigger a synchronize event.
