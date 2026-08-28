@@ -44,20 +44,28 @@
 
 All code compiles and types check cleanly. Worker reads from queue, processes reviews through Claude, and persists findings. Ready for production use.
 
----
-
-## Next Steps
-
-### Day 6 — Dashboard and Polish
+### Day 6 — Dashboard and Polish ✅
 
 - ✅ Show recent reviews in the dashboard
   - `/reviews` endpoint lists paginated reviews
   - ReviewDetail component shows findings with filters
   - Tab-based navigation (Repos/Reviews) on dashboard
-- Finding browser with filtering by severity/category (✅ implemented)
-- Retry failed reviews manually (planned)
-- Error handling and logging improvements (planned)
-- Post review comments back to GitHub (planned)
+- ✅ Finding browser with filtering by severity/category
+- ✅ Retry failed reviews manually
+  - `@Post(':id/retry')` endpoint resets review to PENDING and re-enqueues
+  - Retry button on ReviewDetail when status is FAILED
+- ✅ Post review comments back to GitHub
+  - `@Post(':id/post-comment')` endpoint formats findings and posts comment
+  - Post to GitHub button on ReviewDetail when status is COMPLETED
+  - Findings formatted as markdown grouped by severity with file paths
+- ✅ Schema updated: `postedToGitHub` boolean field on Review
+- **Commit:** `cbbc9ec`
+
+---
+
+## Next Steps
+
+### Day 7+ — Scale and Production
 
 ### Day 7+ — Scale and Production
 
