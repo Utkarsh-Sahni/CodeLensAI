@@ -4,7 +4,10 @@
   "private": true,
   "description": "AI-powered code analysis platform powered by Claude",
   "scripts": {
-    "dev": "pnpm --recursive run dev",
+    "dev": "pnpm --parallel --recursive run dev",
+    "dev:api": "pnpm --filter '@codelens-ai/api' dev",
+    "dev:web": "pnpm --filter '@codelens-ai/web' dev",
+    "dev:worker": "pnpm --filter '@codelens-ai/worker' dev",
     "build": "pnpm --recursive run build",
     "lint": "pnpm --recursive run lint",
     "format": "prettier --write .",
