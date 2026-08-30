@@ -91,7 +91,7 @@ cp .env.example .env
 #   - GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET (from https://github.com/settings/developers)
 #   - SESSION_SECRET / TOKEN_ENCRYPTION_KEY (generate with: openssl rand -hex 32)
 #   - ANTHROPIC_API_KEY (from https://console.anthropic.com)
-#   - PUBLIC_URL (from cloudflared tunnel --url http://localhost:3001)
+#   - PUBLIC_URL (from cloudflared tunnel --url http://localhost:8080)
 
 pnpm prisma migrate deploy
 pnpm prisma generate
@@ -157,7 +157,7 @@ pnpm dev
 
 ```bash
 # 1. Connect a real repo via the dashboard
-curl -X POST http://localhost:3001/repositories \
+curl -X POST http://localhost:8080/repositories \
   -H "Cookie: codelens_session=$SESSION" \
   -H "Content-Type: application/json" \
   -d '{"fullName":"Utkarsh-Sahni/projectx-ark"}'

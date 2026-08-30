@@ -52,7 +52,7 @@ Details: `docs/day-2-auth.md`
 ## Infrastructure (local dev)
 
 - PostgreSQL + Redis via `docker compose up -d`
-- API :3001, Web :3000
+- API :8080, Web :3000
 - Webhooks need `PUBLIC_URL` (tunnel) — GitHub cannot reach localhost
 
 ## Key files by concern

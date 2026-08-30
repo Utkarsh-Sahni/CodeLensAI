@@ -10,7 +10,7 @@ function required(name: string): string {
 
 export const configuration = () => ({
   nodeEnv: process.env.NODE_ENV ?? 'development',
-  port: parseInt(process.env.PORT ?? '3001', 10),
+  port: parseInt(process.env.PORT ?? '8080', 10),
   webUrl: process.env.WEB_URL ?? 'http://localhost:3000',
 
   // Publicly reachable base URL for this API, used as the webhook callback.
@@ -30,7 +30,7 @@ export const configuration = () => ({
     clientSecret: required('GITHUB_CLIENT_SECRET'),
     callbackUrl:
       process.env.GITHUB_CALLBACK_URL ??
-      'http://localhost:3001/auth/github/callback',
+      'http://localhost:8080/auth/github/callback',
     // Minimum scope to read repos and post review comments.
     scope: 'read:user user:email repo',
   },

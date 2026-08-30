@@ -94,7 +94,7 @@ pnpm install
 # 3. Create a GitHub OAuth App
 #    https://github.com/settings/developers -> New OAuth App
 #      Homepage URL:            http://localhost:3000
-#      Authorization callback:  http://localhost:3001/auth/github/callback
+#      Authorization callback:  http://localhost:8080/auth/github/callback
 
 # 4. Configure the API environment
 cp apps/api/.env.example apps/api/.env

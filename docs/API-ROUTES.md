@@ -1,6 +1,6 @@
 # CodeLensAI — API Routes
 
-Base URL: `http://localhost:3001` (dev). All paths relative to root.
+Base URL: `http://localhost:8080` (dev). All paths relative to root.
 
 ## Health
 

@@ -67,7 +67,7 @@ Edit `apps/api/.env` and fill in **all required fields**:
 Get credentials from https://github.com/settings/developers:
 
 1. Create a new OAuth App (or use existing)
-2. Set **Authorization callback URL** to: `http://localhost:3001/auth/github/callback`
+2. Set **Authorization callback URL** to: `http://localhost:8080/auth/github/callback`
 3. Copy `Client ID` and `Client Secret`
 
 ```env
@@ -105,7 +105,7 @@ Run `cloudflared` to expose localhost to the internet so GitHub can post webhook
 
 ```bash
 # Terminal 1: Keep running
-cloudflared tunnel --url http://localhost:3001
+cloudflared tunnel --url http://localhost:8080
 # Output: https://xyz-abc-def.trycloudflare.com
 ```
 
@@ -125,7 +125,7 @@ REDIS_URL=redis://localhost:6379
 ### Optional: Frontend API URL
 
 ```env
-NEXT_PUBLIC_API_URL=http://localhost:3001
+NEXT_PUBLIC_API_URL=http://localhost:8080
 ```
 
 ### Final `.env` example
@@ -150,7 +150,7 @@ REDIS_URL=redis://localhost:6379
 PUBLIC_URL=https://xyz-abc-def.trycloudflare.com
 
 # Frontend
-NEXT_PUBLIC_API_URL=http://localhost:3001
+NEXT_PUBLIC_API_URL=http://localhost:8080
 ```
 
 ---
@@ -178,14 +178,14 @@ pnpm dev
 
 This starts in parallel:
 - **Frontend** (Next.js): http://localhost:3000
-- **API** (NestJS): http://localhost:3001
+- **API** (NestJS): http://localhost:8080
 - **Worker** (BullMQ processor)
 
 Output should show:
 
 ```
 [web] ready - started server on 0.0.0.0:3000
-[api] NestJS application successfully started on port 3001
+[api] NestJS application successfully started on port 8080
 [worker] Listening for review jobs...
 ```
 
@@ -237,7 +237,7 @@ psql -U codelens -d codelens_ai -c "SELECT severity, category, title FROM findin
 - [ ] `docker compose ps` shows both containers healthy
 - [ ] `pnpm dev` starts all 3 services without errors
 - [ ] http://localhost:3000 loads (frontend)
-- [ ] http://localhost:3001/health returns `{"status":"ok"}` (API)
+- [ ] http://localhost:8080/health returns `{"status":"ok"}` (API)
 - [ ] GitHub OAuth login works
 - [ ] Repository connect succeeds and webhook appears on GitHub
 - [ ] PR opens → webhook fires → review status appears in DB
@@ -251,9 +251,9 @@ psql -U codelens -d codelens_ai -c "SELECT severity, category, title FROM findin
 ### Port already in use
 
 ```bash
-# Kill process on port 3000/3001
+# Kill process on port 3000/8080
 lsof -ti:3000 | xargs kill -9
-lsof -ti:3001 | xargs kill -9
+lsof -ti:8080 | xargs kill -9
 ```
 
 ### Docker containers unhealthy
@@ -268,7 +268,7 @@ docker compose up -d --build
 ### GitHub OAuth callback mismatch
 
 Ensure:
-- GitHub OAuth app has **exactly**: `http://localhost:3001/auth/github/callback` (no trailing slash)
+- GitHub OAuth app has **exactly**: `http://localhost:8080/auth/github/callback` (no trailing slash)
 - `.env` `PUBLIC_URL` does NOT have `/auth/github/callback` (just the base URL)
 - Reload OAuth app page in GitHub settings if you changed it
 
@@ -276,7 +276,7 @@ Ensure:
 
 ```bash
 # Verify tunnel is running and URL is in .env
-cloudflared tunnel --url http://localhost:3001
+cloudflared tunnel --url http://localhost:8080
 # Copy URL and update PUBLIC_URL in .env and GitHub OAuth app callback URL
 ```
 
@@ -353,7 +353,7 @@ pnpm prisma validate    # Validate schema
 └────────────────┬─────────────────────────┘
                  │ credentials: 'include'
 ┌────────────────▼─────────────────────────┐
-│        http://localhost:3001             │
+│        http://localhost:8080             │
 │          NestJS API (api)                │
 │    - Auth (OAuth, sessions)              │
 │    - Repositories (connect/disconnect)   │
@@ -394,7 +394,7 @@ External:
 
 ┌─────────────────────────────────────────┐
 │    Cloudflare Tunnel (public URL)       │
-│    - Exposes localhost:3001 → GitHub    │
+│    - Exposes localhost:8080 → GitHub    │
 └─────────────────────────────────────────┘
 ```
 
