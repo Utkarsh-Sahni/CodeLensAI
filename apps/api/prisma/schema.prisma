@@ -45,6 +45,27 @@ enum PullRequestState {
   MERGED
 }
 
+enum DocumentLanguage {
+  TYPESCRIPT
+  JAVASCRIPT
+  PYTHON
+  JAVA
+  GO
+  RUST
+  CPP
+  CSHARP
+  RUBY
+  PHP
+  SQL
+  MARKDOWN
+  JSON
+  YAML
+  XML
+  HTML
+  CSS
+  UNKNOWN
+}
+
 // ---------------------------------------------------------------------------
 // Models
 // ---------------------------------------------------------------------------
@@ -120,7 +141,8 @@ model Repository {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  pullRequests PullRequest[]
+  pullRequests       PullRequest[]
+  repositoryDocuments RepositoryDocument[]
 
   // A user may only connect a given repo once.
   @@unique([ownerId, githubRepoId])
@@ -230,4 +252,67 @@ model Finding {
   @@index([severity])
   @@index([category])
   @@map("findings")
+}
+
+model RepositoryDocument {
+  id String @id @default(cuid())
+
+  repositoryId String
+  repository   Repository @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+
+  // File path relative to repo root
+  path String
+
+  // Programming language of the file
+  language DocumentLanguage @default(UNKNOWN)
+
+  // Full file content
+  content String
+
+  // Git commit this document is from
+  commitSha String
+
+  // Total lines in the file
+  totalLines Int @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // One document per file per commit
+  @@unique([repositoryId, path, commitSha])
+  @@index([repositoryId])
+  @@index([commitSha])
+  @@index([language])
+  @@map("repository_documents")
+}
+
+model DocumentChunk {
+  id String @id @default(cuid())
+
+  documentId String
+  document   RepositoryDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  // Chunk content (portion of the file)
+  content String
+
+  // Line numbers in the original file
+  startLine Int
+  endLine   Int
+
+  // Chunk sequence number within the document
+  chunkIndex Int
+
+  // Vector embedding (1536-dimensional for OpenAI, 384-dimensional for Anthropic)
+  // Uses pgvector extension: vector(1536)
+  embedding Unsupported("vector")?
+
+  // Metadata for search refinement
+  metadata Json?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([documentId])
+  @@index([chunkIndex])
+  @@map("document_chunks")
 }
