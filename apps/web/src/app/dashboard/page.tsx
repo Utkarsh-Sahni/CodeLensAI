@@ -22,36 +22,31 @@ export default function Dashboard() {
   const [user, setUser] = useState<AuthenticatedUser | null>(null);
   const [connected, setConnected] = useState<ConnectedRepository[]>([]);
   const [available, setAvailable] = useState<AvailableRepository[] | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
   const [isPickerOpen, setPickerOpen] = useState(false);
   const [busyRepo, setBusyRepo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'repos' | 'reviews'>('repos');
   const [selectedReview, setSelectedReview] = useState<string | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
 
-    (async () => {
-      const me = await fetchCurrentUser();
-      if (cancelled) return;
-      if (!me) {
-        router.replace('/login');
-        return;
-      }
-      setUser(me);
-      try {
-        setConnected(await fetchConnectedRepositories());
-      } catch (e) {
-        setError((e as Error).message);
-      }
-      if (!cancelled) setIsLoading(false);
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [router]);
+  const fetchData = async () => {
+    if(isLoading) return;
+    setIsLoading(true);
+    try {
+    const me = await fetchCurrentUser();
+    if (!me) {
+      router.replace('/login');
+      return;
+    }
+    setUser(me);
+    setConnected(await fetchConnectedRepositories());
+  } catch (e) {
+    setError((e as Error).message);
+  } finally {
+    setIsLoading(false);
+  }
+};
 
   const openPicker = useCallback(async () => {
     setPickerOpen(true);
@@ -109,6 +104,11 @@ export default function Dashboard() {
       setBusyRepo(null);
     }
   };
+
+
+  useEffect(() => {
+    fetchData();
+  }, []);
 
   if (isLoading) {
     return (
