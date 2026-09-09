@@ -15,6 +15,8 @@ export type FindingCategory =
 
 export type PullRequestState = 'OPEN' | 'CLOSED' | 'MERGED';
 
+export type IngestionStatus = 'PENDING' | 'IN_PROGRESS' | 'COMPLETED' | 'FAILED';
+
 export interface AuthenticatedUser {
   id: string;
   email: string;
@@ -115,3 +117,14 @@ export interface ReviewJobData {
 }
 
 export const REVIEW_QUEUE_NAME = 'review';
+
+/** Job payload for repository ingestion (file fetching, chunking, embedding). */
+export interface IngestionJobData {
+  repositoryId: string;
+  ownerId: string;
+  repositoryFullName: string;
+  defaultBranch: string;
+  githubToken: string;  // OAuth token to fetch files
+}
+
+export const INGESTION_QUEUE_NAME = 'ingestion';

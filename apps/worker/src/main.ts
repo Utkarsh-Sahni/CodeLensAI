@@ -1,8 +1,9 @@
 import { Worker } from 'bullmq';
 import { PrismaClient } from '@prisma/client';
-import type { ReviewJobData } from '@codelens-ai/types';
-import { REVIEW_QUEUE_NAME } from '@codelens-ai/types';
+import type { ReviewJobData, IngestionJobData } from '@codelens-ai/types';
+import { REVIEW_QUEUE_NAME, INGESTION_QUEUE_NAME } from '@codelens-ai/types';
 import { processReview } from './review-processor.js';
+import { processIngestion } from './ingestion-processor.js';
 
 const prisma = new PrismaClient();
 
@@ -73,3 +74,46 @@ process.on('SIGTERM', async () => {
 });
 
 console.log(`Worker listening on queue "${REVIEW_QUEUE_NAME}"`);
+
+// Ingestion worker for repository embedding pipeline
+const ingestionWorker = new Worker(
+  INGESTION_QUEUE_NAME,
+  async (job) => {
+    const data = job.data as IngestionJobData;
+    console.log(
+      `Processing ingestion ${job.id} for ${data.repositoryFullName}`
+    );
+
+    try {
+      await processIngestion(data);
+      console.log(`Completed ingestion ${job.id}`);
+      return { success: true, repositoryId: data.repositoryId };
+    } catch (error) {
+      console.error(
+        `Failed to process ingestion ${job.id}:`,
+        (error as Error).message
+      );
+      throw error;
+    }
+  },
+  {
+    connection: {
+      url: process.env.REDIS_URL ?? 'redis://localhost:6379',
+    },
+    concurrency: 1, // Process ingestions one at a time (they're CPU/memory intensive)
+  }
+);
+
+ingestionWorker.on('completed', (job) => {
+  console.log(`✓ Ingestion job ${job.id} completed`);
+});
+
+ingestionWorker.on('failed', (job, err) => {
+  console.error(`✗ Ingestion job ${job?.id} failed after retries:`, err.message);
+});
+
+ingestionWorker.on('error', (err) => {
+  console.error('Ingestion worker error:', err);
+});
+
+console.log(`Worker listening on queue "${INGESTION_QUEUE_NAME}"`);

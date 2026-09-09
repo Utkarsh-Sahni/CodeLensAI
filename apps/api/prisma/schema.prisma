@@ -66,6 +66,13 @@ enum DocumentLanguage {
   UNKNOWN
 }
 
+enum IngestionStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  FAILED
+}
+
 // ---------------------------------------------------------------------------
 // Models
 // ---------------------------------------------------------------------------
@@ -137,6 +144,16 @@ model Repository {
   webhookId     Int?
   // Per-repo HMAC secret for verifying webhook deliveries. Encrypted at rest.
   webhookSecret String?
+
+  // Ingestion pipeline tracking
+  ingestionStatus    IngestionStatus @default(PENDING)
+  ingestionStartedAt DateTime?
+  ingestionCompletedAt DateTime?
+  ingestionError     String?
+  lastIngestedCommitSha String?  // For incremental ingestion
+  filesTotal         Int @default(0)
+  filesProcessed     Int @default(0)
+  chunksCreated      Int @default(0)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -283,8 +300,8 @@ model RepositoryDocument {
 
   chunks DocumentChunk[]
 
-  // One document per file per commit
-  @@unique([repositoryId, path, commitSha])
+  // Unique per file per repo (for incremental updates)
+  @@unique([repositoryId, path])
   @@index([repositoryId])
   @@index([commitSha])
   @@index([language])
