@@ -54,6 +54,57 @@ export interface ConnectedRepository {
   createdAt: string;
 }
 
+export interface GitHubFile {
+  name: string;
+  path: string;
+  sha: string;
+  size: number;
+  url: string;
+  html_url: string;
+}
+
+export type DocumentLanguage =
+  | 'TYPESCRIPT'
+  | 'JAVASCRIPT'
+  | 'PYTHON'
+  | 'JAVA'
+  | 'GO'
+  | 'RUST'
+  | 'CPP'
+  | 'CSHARP'
+  | 'RUBY'
+  | 'PHP'
+  | 'SQL'
+  | 'MARKDOWN'
+  | 'JSON'
+  | 'YAML'
+  | 'XML'
+  | 'HTML'
+  | 'CSS'
+  | 'UNKNOWN';
+
+export interface DocumentChunk {
+  id: string;
+  documentId: string;
+  content: string;
+  startLine: number;
+  endLine: number;
+  chunkIndex: number;
+  embedding?: number[];
+  createdAt: string;
+}
+
+export interface RepositoryDocument {
+  id: string;
+  repositoryId: string;
+  path: string;
+  language: DocumentLanguage;
+  content: string;
+  commitSha: string;
+  totalLines: number;
+  chunks: DocumentChunk[];
+  createdAt: string;
+}
 /** Job payload enqueued for the worker. */
 export interface ReviewJobData {
   reviewId: string;

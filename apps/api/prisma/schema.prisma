@@ -272,11 +272,16 @@ model RepositoryDocument {
   // Git commit this document is from
   commitSha String
 
+  // Git blob SHA of the file content (for change detection)
+  fileSha String
+
   // Total lines in the file
   totalLines Int @default(0)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  chunks DocumentChunk[]
 
   // One document per file per commit
   @@unique([repositoryId, path, commitSha])

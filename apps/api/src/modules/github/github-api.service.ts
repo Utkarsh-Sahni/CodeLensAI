@@ -5,6 +5,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
+import { GitHubProfile } from './github-oauth.service';
 
 export interface GitHubRepo {
   id: number;
@@ -39,6 +40,22 @@ export interface GitHubPullRequest {
 export interface GitHubHook {
   id: number;
   config: { url?: string };
+}
+
+export interface GitHubTreeItem {
+  path: string;
+  mode: string;
+  type: 'blob' | 'tree';
+  sha: string;
+  size?: number;
+  url: string;
+}
+
+export interface GitHubTree {
+  sha: string;
+  url: string;
+  tree: GitHubTreeItem[];
+  truncated: boolean;
 }
 
 /**
@@ -259,5 +276,66 @@ export class GitHubApiService {
     }
     this.logger.error(`GitHub API ${status} — ${context}`);
     throw new BadGatewayException(`GitHub API returned ${status} — ${context}`);
+  }
+
+
+  async getRepositoryTree(
+    token: string,
+    owner: string,
+    repo: string,
+    ref: string = 'HEAD',
+    recursive: boolean = true
+  ): Promise<GitHubTreeItem[]> {
+    const path = `/repos/${owner}/${repo}/git/trees/${ref}?recursive=${recursive ? 1 : 0}`;
+    const tree = await this.request<GitHubTree>(token, path);
+
+    if (tree.truncated) {
+      this.logger.warn(
+        `Repository tree for ${owner}/${repo} was truncated (>10,000 items). ` +
+          `Only fetching first batch. Consider using a git clone for large repos.`
+      );
+    }
+
+    return tree.tree.filter((item) => item.type === 'blob');
+  }
+
+  async getFileContent(
+    token: string,
+    owner: string,
+    repo: string,
+    path: string,
+    ref: string = 'HEAD'
+  ): Promise<string | null> {
+    const response = await fetch(
+      `${GitHubApiService.BASE}/repos/${owner}/${repo}/contents/${encodeURIComponent(path)}?ref=${ref}`,
+      {
+        headers: {
+          ...this.headers(token),
+          Accept: 'application/vnd.github.raw',
+        },
+      }
+    );
+
+    if (!response.ok) {
+      if (response.status === 404) {
+        this.logger.debug(`File not found: ${owner}/${repo}/${path}`);
+        return null;
+      }
+      this.throwForStatus(response.status, `file content ${owner}/${repo}/${path}`);
+    }
+
+    return response.text();
+  }
+
+  async getFiles(token: string, owner: string, repo: string): Promise<GitHubProfile[]> {
+    const response = await fetch(`${GitHubApiService.BASE}/repos/${owner}/${repo}/contents`, {
+      headers: this.headers(token),
+    });
+
+    if (!response.ok) {
+      this.throwForStatus(response.status, `get files for ${owner}/${repo}`);
+    }
+
+    return (await response.json()) as GitHubProfile[];
   }
 }
