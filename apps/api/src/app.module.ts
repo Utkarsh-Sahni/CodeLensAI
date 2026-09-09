@@ -11,6 +11,8 @@ import { PullRequestsModule } from './modules/pull-requests/pull-requests.module
 import { ReviewsModule } from './modules/reviews/reviews.module';
 import { AiModule } from './modules/ai/ai.module';
 import { WebhooksModule } from './modules/webhooks/webhooks.module';
+import { IngestionModule } from './modules/ingestion/ingestion.module';
+import { SearchModule } from './modules/search/search.module';
 
 @Module({
   imports: [
@@ -28,6 +30,8 @@ import { WebhooksModule } from './modules/webhooks/webhooks.module';
     ReviewsModule,
     AiModule,
     WebhooksModule,
+    IngestionModule,
+    SearchModule,
   ],
 })
 export class AppModule {}

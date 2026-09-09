@@ -14,6 +14,7 @@ Complete documentation for the 26-step ingestion pipeline walkthrough.
 | [ASYNC_INGESTION_ARCHITECTURE.md](ASYNC_INGESTION_ARCHITECTURE.md) | Job queue & async processing details | Learn about Redis/BullMQ integration |
 | [EMBEDDING_PIPELINE_SUMMARY.md](EMBEDDING_PIPELINE_SUMMARY.md) | Vector generation & pgvector details | Deep dive on embeddings |
 | [DELETION_HANDLING.md](DELETION_HANDLING.md) | Deletion detection & cleanup (Step 26) | Understand database consistency |
+| [PHASE4_VECTOR_SEARCH.md](PHASE4_VECTOR_SEARCH.md) | **Phase 4 RETRIEVAL** — Vector search implementation | Implement semantic code search & retrieval layer |
 
 ### 📖 For Developers & Implementation
 
@@ -228,6 +229,9 @@ DELETE FROM repository_documents WHERE id = 'doc1'
 
 ### "How does deletion work?"
 → [DELETION_HANDLING.md](DELETION_HANDLING.md)
+
+### "How do I implement vector search and retrieval?"
+→ [PHASE4_VECTOR_SEARCH.md](PHASE4_VECTOR_SEARCH.md)
 
 ### "What endpoints are available?"
 → [docs/API-ROUTES.md](docs/API-ROUTES.md) or [COMPLETE_INGESTION_SYSTEM.md](COMPLETE_INGESTION_SYSTEM.md#api-endpoints)
