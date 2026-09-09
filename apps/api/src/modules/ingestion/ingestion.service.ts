@@ -269,6 +269,34 @@ export class IngestionService {
         }
       }
 
+      // Step 6.5: Clean up deleted files
+      // Find all documents in this repo and check if they still exist in current commit
+      const allDocs = await this.prisma.repositoryDocument.findMany({
+        where: { repositoryId },
+        select: { id: true, path: true },
+      });
+
+      const currentFilePaths = new Set(indexableFiles.map((f) => f.path));
+      let filesDeleted = 0;
+
+      for (const doc of allDocs) {
+        if (!currentFilePaths.has(doc.path)) {
+          // File was deleted — remove document and all chunks
+          this.logger.log(`Deleting ${doc.path} (removed from repository)`);
+
+          // This cascade-deletes document chunks automatically
+          await this.prisma.repositoryDocument.delete({
+            where: { id: doc.id },
+          });
+
+          filesDeleted++;
+        }
+      }
+
+      if (filesDeleted > 0) {
+        this.logger.log(`Cleaned up ${filesDeleted} deleted files and their chunks`);
+      }
+
       // Step 7: Generate embeddings for all new chunks
       const stats = await this.chunkEmbedder.embedRepository(repositoryId);
 

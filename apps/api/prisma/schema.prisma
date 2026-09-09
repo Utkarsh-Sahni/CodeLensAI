@@ -286,8 +286,11 @@ model RepositoryDocument {
   // Full file content
   content String
 
-  // Git commit this document is from
+  // Git commit this document is from (for PR review context)
   commitSha String
+
+  // Branch this commit is on (main, develop, etc.)
+  branch String @default("main")
 
   // Git blob SHA of the file content (for change detection)
   fileSha String
@@ -304,6 +307,7 @@ model RepositoryDocument {
   @@unique([repositoryId, path])
   @@index([repositoryId])
   @@index([commitSha])
+  @@index([branch])
   @@index([language])
   @@map("repository_documents")
 }
