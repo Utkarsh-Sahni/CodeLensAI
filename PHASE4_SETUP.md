@@ -100,7 +100,7 @@ pnpm dev
 
 ```bash
 # Should return 3 endpoints
-curl -X OPTIONS http://localhost:3001/api/search
+curl -X OPTIONS http://localhost:8080/api/search
 
 # Or check logs for:
 # SearchController /api/search: true
@@ -112,18 +112,18 @@ First, ensure you have ingested a repository:
 
 ```bash
 # 1. Ingest a repository (if not done)
-curl -X POST http://localhost:3001/api/repositories/REPO_ID/ingestion/start \
+curl -X POST http://localhost:8080/api/repositories/REPO_ID/ingestion/start \
   -H "Cookie: session=YOUR_SESSION" \
   -H "Content-Type: application/json" \
   -d '{"repositoryId": "REPO_ID"}'
 
 # 2. Wait for completion
-curl -X GET http://localhost:3001/api/repositories/REPO_ID/ingestion/status \
+curl -X GET http://localhost:8080/api/repositories/REPO_ID/ingestion/status \
   -H "Cookie: session=YOUR_SESSION"
 # Watch for: status: "COMPLETED"
 
 # 3. Now search
-curl -X POST http://localhost:3001/api/search/similar \
+curl -X POST http://localhost:8080/api/search/similar \
   -H "Cookie: session=YOUR_SESSION" \
   -H "Content-Type: application/json" \
   -d '{
@@ -154,7 +154,7 @@ curl -X POST http://localhost:3001/api/search/similar \
 ### Test 3: Advanced Search
 
 ```bash
-curl -X POST http://localhost:3001/api/search/advanced \
+curl -X POST http://localhost:8080/api/search/advanced \
   -H "Cookie: session=YOUR_SESSION" \
   -H "Content-Type: application/json" \
   -d '{
@@ -171,7 +171,7 @@ curl -X POST http://localhost:3001/api/search/advanced \
 ### Test 4: Repository Stats
 
 ```bash
-curl -X POST http://localhost:3001/api/search/stats/REPO_ID \
+curl -X POST http://localhost:8080/api/search/stats/REPO_ID \
   -H "Cookie: session=YOUR_SESSION" | jq .
 
 # Expected response:

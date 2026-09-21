@@ -210,7 +210,7 @@ export class GitHubApiService {
 
   private headers(token: string): Record<string, string> {
     return {
-      Authorization: `Bearer ${token}`,
+      Authorization: `token ${token}`,
       Accept: 'application/vnd.github+json',
       'X-GitHub-Api-Version': '2022-11-28',
       'User-Agent': 'CodeLensAI',
@@ -287,16 +287,20 @@ export class GitHubApiService {
     recursive: boolean = true
   ): Promise<GitHubTreeItem[]> {
     const path = `/repos/${owner}/${repo}/git/trees/${ref}?recursive=${recursive ? 1 : 0}`;
-    const tree = await this.request<GitHubTree>(token, path);
+    this.logger.log(`[TREE] Fetching tree for ${owner}/${repo}@${ref}`);
+    this.logger.log(`[TREE] Token length: ${token.length}, first 20 chars: ${token.substring(0, 20)}`);
 
-    if (tree.truncated) {
+    const treeData = await this.request<GitHubTree>(token, path);
+
+    if (treeData.truncated) {
       this.logger.warn(
         `Repository tree for ${owner}/${repo} was truncated (>10,000 items). ` +
           `Only fetching first batch. Consider using a git clone for large repos.`
       );
     }
 
-    return tree.tree.filter((item) => item.type === 'blob');
+    this.logger.log(`[TREE] Successfully fetched ${treeData.tree.length} items`);
+    return treeData.tree.filter((item: GitHubTreeItem) => item.type === 'blob');
   }
 
   async getFileContent(

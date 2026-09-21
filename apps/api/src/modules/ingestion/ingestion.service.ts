@@ -2,6 +2,7 @@ import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Queue } from 'bullmq';
 import { InjectQueue } from '@nestjs/bullmq';
 import { PrismaService } from '../../prisma/prisma.service';
+import { CryptoService } from '../auth/crypto.service';
 import { FileReaderService } from './services/file-reader.service';
 import { ChunkingService } from './services/chunking.service';
 import { FileFilterService } from './services/file-filter.service';
@@ -26,6 +27,7 @@ export class IngestionService {
 
   constructor(
     private readonly prisma: PrismaService,
+    private readonly crypto: CryptoService,
     private readonly fileReader: FileReaderService,
     private readonly chunking: ChunkingService,
     private readonly fileFilter: FileFilterService,
@@ -53,6 +55,18 @@ export class IngestionService {
       throw new NotFoundException('User GitHub account not connected');
     }
 
+    // Decrypt the GitHub token before passing to worker
+    let decryptedToken: string;
+    try {
+      decryptedToken = this.crypto.decrypt(
+        repository.owner.githubAccount.accessToken
+      );
+      this.logger.log(`[QUEUE] Token decrypted successfully`);
+    } catch (error) {
+      this.logger.error(`[QUEUE] Failed to decrypt token: ${(error as Error).message}`);
+      throw new Error(`Failed to decrypt GitHub token: ${(error as Error).message}`);
+    }
+
     // Mark as PENDING
     await this.prisma.repository.update({
       where: { id: repositoryId },
@@ -66,9 +80,10 @@ export class IngestionService {
       ownerId: repository.ownerId,
       repositoryFullName: repository.fullName,
       defaultBranch: repository.defaultBranch,
-      githubToken: repository.owner.githubAccount.accessToken,
+      githubToken: decryptedToken,
     };
 
+    this.logger.log(`[QUEUE] Adding job to queue with data:`, jobData);
     const job = await this.ingestionQueue.add('ingest', jobData, {
       attempts: 3,
       backoff: {
@@ -77,6 +92,9 @@ export class IngestionService {
       },
     });
 
+    this.logger.log(
+      `[QUEUE] Job added successfully with ID: ${job.id}`
+    );
     this.logger.log(
       `Queued ingestion for ${repository.fullName} (job ${job.id})`
     );
@@ -130,15 +148,31 @@ export class IngestionService {
         `Starting ingestion for ${repository.fullName} (${defaultBranch})`
       );
 
-      // Step 1: Fetch all files from GitHub
-      const allFiles = await this.fileReader.readRepositoryFiles(
-        githubToken,
-        repository.ownerLogin,
-        repository.name,
-        defaultBranch, // ref
-      );
+      // Token comes already decrypted from queueRepositoryIngestion
+      this.logger.log(`[INGEST] Using GitHub token (length: ${githubToken.length})`);
 
-      this.logger.log(`Fetched ${allFiles.length} files from GitHub`);
+      // Step 1: Fetch all files from GitHub
+      this.logger.log(`[INGEST] Starting to fetch repository files...`);
+      this.logger.log(`[INGEST] Owner: ${repository.ownerLogin}, Repo: ${repository.name}, Branch: ${defaultBranch}`);
+      const startTime = Date.now();
+      let allFiles: any[] = [];
+      try {
+        allFiles = await this.fileReader.readRepositoryFiles(
+          githubToken,
+          repository.ownerLogin,
+          repository.name,
+          defaultBranch, // ref
+        );
+      } catch (error) {
+        this.logger.error(`[INGEST] Failed to read files: ${(error as Error).message}`);
+        throw error;
+      }
+      const fetchTime = Date.now() - startTime;
+
+      this.logger.log(`[INGEST] Fetched ${allFiles.length} files from GitHub in ${fetchTime}ms`);
+      if (allFiles.length === 0) {
+        this.logger.warn(`[INGEST] WARNING: No files fetched! Check token permissions or repo.`);
+      }
 
       // Step 2: Filter with security pipeline
       const indexableFiles = allFiles.filter((file) =>
@@ -237,17 +271,39 @@ export class IngestionService {
           });
 
           // Create chunks (without embeddings yet)
-          const storedChunks = await this.prisma.documentChunk.createMany({
-            data: chunks.map((chunk, i) => ({
-              documentId: doc.id,
-              content: chunk.content,
-              startLine: chunk.startLine,
-              endLine: chunk.endLine,
-              chunkIndex: i,
-              metadata: (chunk.metadata || {}) as any, // Prisma JSONB input
-              tokens: chunk.tokens || 0,
-            })),
+          this.logger.log(`[INGEST] Creating ${chunks.length} chunks for ${file.path}`);
+          this.logger.log(`[INGEST] Document ID: ${doc.id}, File path: ${file.path}`);
+
+          const chunkData = chunks.map((chunk, i) => {
+            try {
+              const data = {
+                documentId: doc.id,
+                content: chunk.content,
+                startLine: chunk.startLine,
+                endLine: chunk.endLine,
+                chunkIndex: i,
+                metadata: chunk.metadata ? JSON.parse(JSON.stringify(chunk.metadata)) : {},
+              };
+              this.logger.debug(`[INGEST] Chunk ${i}: lines ${chunk.startLine}-${chunk.endLine}, content length: ${chunk.content.length}`);
+              return data;
+            } catch (error) {
+              this.logger.error(`[INGEST] Failed to serialize metadata for chunk ${i}: ${(error as Error).message}`);
+              return {
+                documentId: doc.id,
+                content: chunk.content,
+                startLine: chunk.startLine,
+                endLine: chunk.endLine,
+                chunkIndex: i,
+                metadata: {},
+              };
+            }
           });
+
+          this.logger.log(`[INGEST] About to insert ${chunkData.length} chunk records for ${file.path}`);
+          const storedChunks = await this.prisma.documentChunk.createMany({
+            data: chunkData,
+          });
+          this.logger.log(`[INGEST] Successfully stored ${storedChunks.count} chunks for ${file.path}`);
 
           chunksCreated += storedChunks.count;
           filesProcessed++;
@@ -319,15 +375,26 @@ export class IngestionService {
       };
     } catch (error) {
       const errorMessage = (error as Error).message;
+      const errorStack = (error as Error).stack || '';
       this.logger.error(`Ingestion failed: ${errorMessage}`);
+      this.logger.error(`[INGEST] Full error:\n${errorStack}`);
 
-      // Mark as FAILED
-      await this.prisma.repository.update({
-        where: { id: repositoryId },
-        data: {
-          ingestionError: errorMessage,
-        },
-      });
+      // Mark as FAILED (only if repo exists)
+      try {
+        const repo = await this.prisma.repository.findUnique({
+          where: { id: repositoryId },
+        });
+        if (repo) {
+          await this.prisma.repository.update({
+            where: { id: repositoryId },
+            data: {
+              ingestionError: errorMessage,
+            },
+          });
+        }
+      } catch (updateError) {
+        this.logger.error(`Failed to update repository error status: ${(updateError as Error).message}`);
+      }
 
       throw error;
     }

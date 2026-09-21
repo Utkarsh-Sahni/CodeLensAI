@@ -2,8 +2,9 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { BullModule } from '@nestjs/bullmq';
 import { GithubModule } from '../github/github.module';
+import { AuthModule } from '../auth/auth.module';
 import { IngestionService } from './ingestion.service';
-import { IngestionController } from './ingestion.controller';
+import { IngestionController, IngestionInternalController } from './ingestion.controller';
 import { FileFilterService } from './services/file-filter.service';
 import { FileReaderService } from './services/file-reader.service';
 import { ChunkingService } from './services/chunking.service';
@@ -15,6 +16,7 @@ import { INGESTION_QUEUE_NAME } from '@codelens-ai/types';
 @Module({
   imports: [
     GithubModule,
+    AuthModule,
     ConfigModule,
     BullModule.registerQueue({
       name: INGESTION_QUEUE_NAME,
@@ -27,7 +29,7 @@ import { INGESTION_QUEUE_NAME } from '@codelens-ai/types';
       },
     }),
   ],
-  controllers: [IngestionController],
+  controllers: [IngestionController, IngestionInternalController],
   providers: [
     IngestionService,
     FileFilterService,

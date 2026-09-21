@@ -25,12 +25,20 @@ export class FileReaderService {
     repo: string,
     ref: string = 'HEAD'
   ): Promise<RepositoryFile[]> {
-    this.logger.log(`Fetching repository tree for ${owner}/${repo}`);
-    const allFiles = await this.github.getRepositoryTree(token, owner, repo, ref);
+    this.logger.log(`[FILEREADER] Fetching repository tree for ${owner}/${repo}@${ref}`);
+    this.logger.log(`[FILEREADER] Token length: ${token.length}`);
 
-    this.logger.log(`Filtering ${allFiles.length} files...`);
+    let allFiles: any[] = [];
+    try {
+      allFiles = await this.github.getRepositoryTree(token, owner, repo, ref);
+    } catch (error) {
+      this.logger.error(`[FILEREADER] Failed to get tree: ${(error as Error).message}`);
+      throw error;
+    }
+
+    this.logger.log(`[FILEREADER] Got ${allFiles.length} files from GitHub tree`);
     const filesToIngest = this.fileFilter.filterFiles(allFiles);
-    this.logger.log(`After filtering: ${filesToIngest.length} files to ingest`);
+    this.logger.log(`[FILEREADER] After filtering: ${filesToIngest.length} files to ingest`);
 
     const results: RepositoryFile[] = [];
     for (const file of filesToIngest) {

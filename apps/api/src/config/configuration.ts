@@ -13,6 +13,9 @@ export const configuration = () => ({
   port: parseInt(process.env.PORT ?? '8080', 10),
   webUrl: process.env.WEB_URL ?? 'http://localhost:3000',
 
+  // Internal API URL — used by worker and other services to call this API
+  internalUrl: process.env.API_INTERNAL_URL ?? 'http://localhost:8080',
+
   // Publicly reachable base URL for this API, used as the webhook callback.
   // In local dev this is a tunnel URL (cloudflared/ngrok), not localhost.
   publicUrl: process.env.PUBLIC_URL ?? '',

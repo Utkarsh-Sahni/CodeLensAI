@@ -1,12 +1,14 @@
 import { Module } from '@nestjs/common';
 import { SearchService } from './search.service';
+import { RetrievalService } from './retrieval.service';
 import { SearchController } from './search.controller';
 import { IngestionModule } from '../ingestion/ingestion.module';
+import { AuthModule } from '../auth/auth.module';
 
 @Module({
-  imports: [IngestionModule],
+  imports: [IngestionModule, AuthModule],
   controllers: [SearchController],
-  providers: [SearchService],
-  exports: [SearchService],
+  providers: [SearchService, RetrievalService],
+  exports: [SearchService, RetrievalService],
 })
 export class SearchModule {}

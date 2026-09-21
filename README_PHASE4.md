@@ -28,7 +28,7 @@
 # Prerequisites: PostgreSQL, migration applied, repo ingested
 
 # 1. Run query
-curl -X POST http://localhost:3001/api/search/similar \
+curl -X POST http://localhost:8080/api/search/similar \
   -H "Cookie: session=YOUR_SESSION" \
   -d '{"query":"What handles authentication?","repositoryId":"REPO_ID"}'
 

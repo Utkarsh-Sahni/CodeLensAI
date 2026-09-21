@@ -160,7 +160,7 @@ SearchResult[] {
 
 **Example:**
 ```bash
-curl -X POST http://localhost:3001/api/search/similar \
+curl -X POST http://localhost:8080/api/search/similar \
   -H "Content-Type: application/json" \
   -d '{
     "query": "JWT validation",
@@ -190,7 +190,7 @@ curl -X POST http://localhost:3001/api/search/similar \
 
 **Example:**
 ```bash
-curl -X POST http://localhost:3001/api/search/advanced \
+curl -X POST http://localhost:8080/api/search/advanced \
   -H "Content-Type: application/json" \
   -d '{
     "query": "authentication middleware",
@@ -221,7 +221,7 @@ curl -X POST http://localhost:3001/api/search/advanced \
 
 **Example:**
 ```bash
-curl -X POST http://localhost:3001/api/search/stats/repo_123
+curl -X POST http://localhost:8080/api/search/stats/repo_123
 ```
 
 ---
@@ -316,7 +316,7 @@ pnpm dev
 
 **2. Test basic search:**
 ```bash
-curl -X POST http://localhost:3001/api/search/similar \
+curl -X POST http://localhost:8080/api/search/similar \
   -H "Content-Type: application/json" \
   -H "Cookie: session=..." \
   -d '{
@@ -327,7 +327,7 @@ curl -X POST http://localhost:3001/api/search/similar \
 
 **3. Test with filters:**
 ```bash
-curl -X POST http://localhost:3001/api/search/advanced \
+curl -X POST http://localhost:8080/api/search/advanced \
   -H "Content-Type: application/json" \
   -H "Cookie: session=..." \
   -d '{
@@ -342,7 +342,7 @@ curl -X POST http://localhost:3001/api/search/advanced \
 
 **4. Get repo stats:**
 ```bash
-curl -X POST http://localhost:3001/api/search/stats/your_repo_id \
+curl -X POST http://localhost:8080/api/search/stats/your_repo_id \
   -H "Cookie: session=..." | jq .
 ```
 

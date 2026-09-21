@@ -174,7 +174,7 @@ pnpm type-check
 pnpm test search.service.spec.ts
 
 # Manual test
-curl -X POST http://localhost:3001/api/search/similar \
+curl -X POST http://localhost:8080/api/search/similar \
   -H "Content-Type: application/json" \
   -H "Cookie: session=..." \
   -d '{
@@ -183,7 +183,7 @@ curl -X POST http://localhost:3001/api/search/similar \
   }' | jq .
 
 # Check stats
-curl -X POST http://localhost:3001/api/search/stats/repo_123 \
+curl -X POST http://localhost:8080/api/search/stats/repo_123 \
   -H "Cookie: session=..."
 ```
 

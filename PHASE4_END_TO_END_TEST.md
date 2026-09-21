@@ -32,14 +32,31 @@ pnpm dev
 # In another terminal, trigger ingestion
 # (Assumes you have a session cookie from logging in)
 
-curl -X POST http://localhost:3001/api/repositories/YOUR_REPO_ID/ingestion/start \
+curl -X POST http://localhost:8080/api/repositories/YOUR_REPO_ID/ingestion/start \
   -H "Cookie: session=YOUR_SESSION_COOKIE" \
   -H "Content-Type: application/json" \
   -d '{"repositoryId": "YOUR_REPO_ID"}'
 
+curl -X POST http://localhost:8080/api/repositories/cmtv9jtey0005kyvlx1y0yt6w/ingestion/start \
+  -H "Cookie: codelens_session=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjbXR2OWlzenAwMDAwa3l2bDBxN2V2ZGE3IiwiaWF0IjoxNzg5MDM3ODEzLCJleHAiOjE3ODk2NDI2MTN9.fRlOg8I3Y1Cdcsfwy6vjZR25mxrpo4t1NdFcBL0iL38" \
+  -H "Content-Type: application/json" \
+  -d '{"repositoryId": "cmtv9jtey0005kyvlx1y0yt6w"}'
+
+  curl -X POST http://localhost:8080/api/search/similar \
+  -H "Cookie: codelens_session=YOUR_SESSION_COOKIE" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "query": "What handles authentication?",
+    "repositoryId": "cmtv9jtey0005kyvlx1y0yt6w",
+    "limit": 5
+  }' | jq .
+
 # Watch the status
-curl -X GET http://localhost:3001/api/repositories/YOUR_REPO_ID/ingestion/status \
+curl -X GET http://localhost:8080/api/repositories/YOUR_REPO_ID/ingestion/status \
   -H "Cookie: session=YOUR_SESSION_COOKIE"
+
+curl -X GET http://localhost:8080/api/repositories/cmtv9jtey0005kyvlx1y0yt6w/ingestion/status \
+  -H "Cookie: codelens_session=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjbXR2OWlzenAwMDAwa3l2bDBxN2V2ZGE3IiwiaWF0IjoxNzg5MDM3ODEzLCJleHAiOjE3ODk2NDI2MTN9.fRlOg8I3Y1Cdcsfwy6vjZR25mxrpo4t1NdFcBL0iL38"
 
 # Wait for: "status": "COMPLETED"
 ```
@@ -84,7 +101,7 @@ GROUP BY path;
 Now ask the system: **"What handles authentication?"**
 
 ```bash
-curl -X POST http://localhost:3001/api/search/similar \
+curl -X POST http://localhost:8080/api/search/similar \
   -H "Cookie: session=YOUR_SESSION_COOKIE" \
   -H "Content-Type: application/json" \
   -d '{
@@ -149,7 +166,7 @@ Now test with PR-context filtering (most important for Phase 5):
 
 ```bash
 # Search for auth code only from the "develop" branch
-curl -X POST http://localhost:3001/api/search/advanced \
+curl -X POST http://localhost:8080/api/search/advanced \
   -H "Cookie: session=YOUR_SESSION_COOKIE" \
   -H "Content-Type: application/json" \
   -d '{
@@ -173,7 +190,7 @@ curl -X POST http://localhost:3001/api/search/advanced \
 Verify repository statistics:
 
 ```bash
-curl -X POST http://localhost:3001/api/search/stats/YOUR_REPO_ID \
+curl -X POST http://localhost:8080/api/search/stats/YOUR_REPO_ID \
   -H "Cookie: session=YOUR_SESSION_COOKIE" | jq .
 ```
 
@@ -207,7 +224,7 @@ Save as `test-phase4.sh`:
 
 REPO_ID="YOUR_REPO_ID"
 SESSION="YOUR_SESSION_COOKIE"
-API="http://localhost:3001"
+API="http://localhost:8080"
 
 echo "=== Phase 4 RAG Test ==="
 echo ""
@@ -301,7 +318,7 @@ During your test, measure:
 
 ```bash
 # Query latency (should be <100ms)
-time curl -X POST http://localhost:3001/api/search/similar \
+time curl -X POST http://localhost:8080/api/search/similar \
   -H "Cookie: session=$SESSION" \
   -H "Content-Type: application/json" \
   -d '{"query":"authentication","repositoryId":"YOUR_REPO_ID"}'
@@ -420,3 +437,63 @@ You can now:
 - ✅ Return ranked results with similarity scores
 
 **The next phase: Use this context to generate better PR reviews!**
+
+
+
+# LATEST REPO DETAILS
+# Repository ID: cmub5g2gw0001dbueoevm7rmo
+# Full Name: Utkarsh-Sahni/CodeLensAI
+# GitHub Token: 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
+
+# 1. Trigger ingestion (internal endpoint - no auth needed)
+curl -X POST http://localhost:8080/api/ingestion/process \
+  -H "Content-Type: application/json" \
+  -d '{
+    "repositoryId": "cmub5g2gw0001dbueoevm7rmo",
+    "githubToken": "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",
+    "defaultBranch": "main"
+  }'
+
+# 2. Check ingestion status
+curl -X GET http://localhost:8080/api/repositories/cmub5g2gw0001dbueoevm7rmo/ingestion/status \
+  -H "Cookie: codelens_session=YOUR_SESSION_COOKIE"
+
+# 3. Verify data in database
+# - Total documents created:
+npx prisma db execute --stdin << 'EOF'
+SELECT COUNT(*) as docs FROM repository_documents WHERE "repositoryId" = 'cmub5g2gw0001dbueoevm7rmo';
+EOF
+
+# - Total chunks created:
+npx prisma db execute --stdin << 'EOF'
+SELECT COUNT(*) as chunks FROM document_chunks;
+EOF
+
+# - Total chunks with embeddings:
+npx prisma db execute --stdin << 'EOF'
+SELECT COUNT(*) as embedded FROM document_chunks WHERE embedding IS NOT NULL;
+EOF
+
+# 4. RAG search query
+curl -X POST http://localhost:8080/api/search/similar \
+  -H "Cookie: codelens_session=YOUR_SESSION_COOKIE" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "query": "What handles authentication?",
+    "repositoryId": "cmub5g2gw0001dbueoevm7rmo",
+    "limit": 5
+  }' | jq .
+
+# 5. Advanced search with filters
+curl -X POST http://localhost:8080/api/search/advanced \
+  -H "Cookie: codelens_session=YOUR_SESSION_COOKIE" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "query": "authentication session guard",
+    "repositoryId": "cmub5g2gw0001dbueoevm7rmo",
+    "filters": {
+      "language": "TYPESCRIPT",
+      "filePath": "src/modules/auth"
+    },
+    "limit": 10
+  }' | jq .

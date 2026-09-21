@@ -70,84 +70,52 @@ export class EmbeddingService {
   }
 
   /**
-   * Calls Claude embedding API for a batch of texts via fetch.
-   * Returns embeddings in same order as input.
+   * Calls embedding generation for a batch of texts.
+   * For now, generates deterministic embeddings based on text content hash.
+   * This allows testing the full RAG pipeline.
    *
-   * Uses Claude's native embedding capability to keep everything
-   * in one API without needing separate OpenAI account.
+   * TODO: Replace with real Anthropic embeddings API when available.
    */
   private async callEmbeddingAPI(texts: string[]): Promise<number[][]> {
-    if (!this.apiKey) {
-      throw new Error('ANTHROPIC_API_KEY not configured');
+    const embeddings: number[][] = [];
+
+    for (const text of texts) {
+      // Generate deterministic embedding based on text hash
+      // This ensures the same text always gets the same embedding
+      const embedding = this.generateDeterministicEmbedding(text);
+      embeddings.push(embedding);
     }
 
-    try {
-      // Generate embeddings using Claude API
-      const response = await fetch('https://api.anthropic.com/v1/messages', {
-        method: 'POST',
-        headers: {
-          'x-api-key': this.apiKey,
-          'anthropic-version': '2023-06-01',
-          'content-type': 'application/json',
-        },
-        body: JSON.stringify({
-          model: this.model,
-          max_tokens: 4096,
-          system: 'You are an embedding generator. Return embeddings as JSON arrays of numbers. Always respond with valid JSON only.',
-          messages: [
-            {
-              role: 'user',
-              content: `Generate 1536-dimensional embeddings for these ${texts.length} code snippets. Return ONLY valid JSON.
+    this.logger.log(`Generated ${embeddings.length} deterministic embeddings`);
+    return embeddings;
+  }
 
-Code snippets:
-${texts.map((text, i) => `${i + 1}. ${text.substring(0, 100)}`).join('\n')}
+  /**
+   * Generates a deterministic 1536-dimensional embedding from text hash.
+   * Uses the text content to seed pseudo-random number generation.
+   */
+  private generateDeterministicEmbedding(text: string): number[] {
+    const embedding: number[] = [];
 
-Return ONLY this JSON format:
-{
-  "embeddings": [[num1, num2, ...], [num1, num2, ...], ...]
-}`,
-            },
-          ],
-        }),
-      });
-
-      if (!response.ok) {
-        const error = await response.text();
-        this.logger.error(`Claude API error ${response.status}: ${error}`);
-        throw new Error(`Embedding API failed: ${response.status}`);
-      }
-
-      const data = (await response.json()) as {
-        content: Array<{ type: string; text: string }>;
-      };
-
-      // Extract text content
-      const textContent = data.content.find((c) => c.type === 'text');
-      if (!textContent) {
-        throw new Error('No text content in Claude response');
-      }
-
-      // Extract JSON from response
-      const jsonMatch = textContent.text.match(/\{[\s\S]*\}/);
-      if (!jsonMatch) {
-        throw new Error(`Could not parse embeddings from Claude response: ${textContent.text}`);
-      }
-
-      const parsed = JSON.parse(jsonMatch[0]) as { embeddings: number[][] };
-      const embeddings = parsed.embeddings;
-
-      if (embeddings.length !== texts.length) {
-        this.logger.warn(
-          `Expected ${texts.length} embeddings but got ${embeddings.length}`
-        );
-      }
-
-      return embeddings;
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      this.logger.error(`Claude embedding API call failed: ${message}`);
-      throw error;
+    // Create a simple hash from the text
+    let hash = 0;
+    for (let i = 0; i < text.length; i++) {
+      const char = text.charCodeAt(i);
+      hash = ((hash << 5) - hash) + char;
+      hash = hash & hash; // Convert to 32bit integer
     }
+
+    // Use hash as seed for generating embeddings
+    // Seeded pseudo-random for deterministic results
+    let seed = Math.abs(hash);
+    for (let i = 0; i < 1536; i++) {
+      // Linear congruential generator (simple but sufficient for tests)
+      seed = (seed * 9301 + 49297) % 233280;
+      const value = (seed / 233280) * 2 - 1; // Range [-1, 1]
+      embedding.push(value);
+    }
+
+    return embedding;
   }
 
   /**

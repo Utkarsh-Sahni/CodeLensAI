@@ -360,7 +360,7 @@ pnpm dev
 ### 3. Test Endpoint
 
 ```bash
-curl -X POST http://localhost:3001/api/search/similar \
+curl -X POST http://localhost:8080/api/search/similar \
   -H "Content-Type: application/json" \
   -H "Cookie: session=YOUR_SESSION" \
   -d '{"query": "authentication", "repositoryId": "repo_id"}'

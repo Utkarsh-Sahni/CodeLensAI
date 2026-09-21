@@ -22,11 +22,13 @@ export interface SearchOptions {
   commitSha?: string;
   language?: DocumentLanguage;
   symbolType?: string;
+  filePath?: string;
   limit?: number;
 }
 
 export interface AdvancedSearchFilters extends SearchOptions {
   minSimilarity?: number;
+  filePath?: string;
 }
 
 @Injectable()
@@ -97,13 +99,18 @@ export class SearchService {
     }
 
     if (options?.language) {
-      sql += ` AND rd.language = $${params.length + 1}`;
+      sql += ` AND rd.language::text = $${params.length + 1}`;
       params.push(options.language);
     }
 
     if (options?.symbolType) {
       sql += ` AND dc.metadata->>'symbolType' = $${params.length + 1}`;
       params.push(options.symbolType);
+    }
+
+    if (options?.filePath) {
+      sql += ` AND rd.path LIKE $${params.length + 1}`;
+      params.push(`%${options.filePath}%`);
     }
 
     // Order by similarity and limit

@@ -28,11 +28,12 @@ export class ChunkEmbedderService {
   async embedChunksForDocument(documentId: string): Promise<{ embedded: number; skipped: number }> {
     this.logger.log(`Starting embedding generation for document ${documentId}`);
 
-    // 1. Get chunks without embeddings
-    const chunks = await (this.prisma as any).documentChunk.findMany({
+    // 1. Get chunks for this document
+    // Note: We can't filter by "embedding IS NULL" because embedding is Unsupported("vector")
+    // So we just fetch all chunks - embeddings are generated right after chunking anyway
+    const chunks = await this.prisma.documentChunk.findMany({
       where: {
         documentId,
-        embedding: null,
       },
       select: {
         id: true,
@@ -83,14 +84,14 @@ export class ChunkEmbedderService {
           continue;
         }
 
-        // Store embedding in database
-        // Note: pgvector stores vectors as arrays, but we need to format them correctly
-        await (this.prisma as any).documentChunk.update({
-          where: { id: chunk.id },
-          data: {
-            embedding: embedding, // pgvector will handle array conversion
-          },
-        });
+        // Store embedding in database using raw SQL
+        // pgvector requires the array to be cast to vector type
+        const embeddingStr = `[${embedding.join(',')}]`;
+        await this.prisma.$executeRawUnsafe(
+          `UPDATE document_chunks SET embedding = $1::vector WHERE id = $2`,
+          embeddingStr,
+          chunk.id
+        );
 
         embedded++;
 
