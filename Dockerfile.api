@@ -9,9 +9,13 @@ WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.json ./
 COPY packages ./packages
 COPY apps/api ./apps/api
+COPY .env.example .env || true
 
 # Install dependencies
 RUN npm install -g pnpm@9 && pnpm install --frozen-lockfile
+
+# Generate Prisma client
+RUN cd apps/api && pnpm prisma:generate
 
 # Build API
 RUN cd apps/api && pnpm run build
@@ -49,4 +53,4 @@ EXPOSE 3000
 ENTRYPOINT ["dumb-init", "--"]
 
 # Start application
-CMD ["node", "dist/main.js"]
+CMD ["node", "dist/apps/api/src/main.js"]
