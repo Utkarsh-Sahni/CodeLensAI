@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import { BullModule } from '@nestjs/bullmq';
 import { GithubModule } from '../github/github.module';
 import { AuthModule } from '../auth/auth.module';
@@ -18,15 +18,21 @@ import { INGESTION_QUEUE_NAME } from '@codelens-ai/types';
     GithubModule,
     AuthModule,
     ConfigModule,
-    BullModule.registerQueue({
+    BullModule.registerQueueAsync({
       name: INGESTION_QUEUE_NAME,
-      defaultJobOptions: {
-        attempts: 3,
-        backoff: {
-          type: 'exponential',
-          delay: 2000,
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        connection: {
+          url: config.get<string>('redis.url'),
         },
-      },
+        defaultJobOptions: {
+          attempts: 3,
+          backoff: {
+            type: 'exponential',
+            delay: 2000,
+          },
+        },
+      }),
     }),
   ],
   controllers: [IngestionController, IngestionInternalController],

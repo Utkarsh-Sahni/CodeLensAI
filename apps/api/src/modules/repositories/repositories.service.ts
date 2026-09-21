@@ -15,6 +15,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { AuthService } from '../auth/auth.service';
 import { CryptoService } from '../auth/crypto.service';
 import { GitHubApiService } from '../github/github-api.service';
+import { IngestionService } from '../ingestion/ingestion.service';
 
 @Injectable()
 export class RepositoriesService {
@@ -25,7 +26,8 @@ export class RepositoriesService {
     private readonly auth: AuthService,
     private readonly github: GitHubApiService,
     private readonly crypto: CryptoService,
-    private readonly config: ConfigService
+    private readonly config: ConfigService,
+    private readonly ingestion: IngestionService
   ) {}
 
   /**
@@ -158,6 +160,14 @@ export class RepositoriesService {
     const saved = await this.prisma.repository.update({
       where: { id: record.id },
       data: { webhookId: hookId },
+    });
+
+    // Kick off indexing async — don't block the connect response on it, and
+    // don't let a queue failure undo the connection the user just made.
+    this.ingestion.queueRepositoryIngestion(saved.id).catch((error) => {
+      this.logger.error(
+        `Failed to queue initial ingestion for ${saved.fullName}: ${(error as Error).message}`
+      );
     });
 
     return {

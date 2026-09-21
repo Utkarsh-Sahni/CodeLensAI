@@ -28,17 +28,9 @@ export class ChunkEmbedderService {
   async embedChunksForDocument(documentId: string): Promise<{ embedded: number; skipped: number }> {
     this.logger.log(`Starting embedding generation for document ${documentId}`);
 
-    // 1. Get chunks for this document
-    // Note: We can't filter by "embedding IS NULL" because embedding is Unsupported("vector")
-    // So we just fetch all chunks - embeddings are generated right after chunking anyway
     const chunks = await this.prisma.documentChunk.findMany({
-      where: {
-        documentId,
-      },
-      select: {
-        id: true,
-        content: true,
-      },
+      where: { documentId },
+      select: { id: true, content: true },
     });
 
     if (chunks.length === 0) {
@@ -46,12 +38,22 @@ export class ChunkEmbedderService {
       return { embedded: 0, skipped: 0 };
     }
 
+    const { embedded, failed } = await this.embedChunks(chunks);
+    return { embedded, skipped: failed };
+  }
+
+  /**
+   * Generates embeddings for a set of chunks (batched via EmbeddingService)
+   * and writes each one back to its row via raw SQL — pgvector needs the
+   * array cast to `vector`, which Prisma's query builder can't express.
+   */
+  private async embedChunks(
+    chunks: ChunkToEmbed[]
+  ): Promise<{ embedded: number; failed: number }> {
     this.logger.log(`Found ${chunks.length} chunks to embed`);
 
-    // 2. Extract texts
-    const texts = chunks.map((chunk: any) => chunk.content);
+    const texts = chunks.map((chunk) => chunk.content);
 
-    // 3. Generate embeddings (batched)
     let embeddings: number[][] = [];
     try {
       embeddings = await this.embedding.generateEmbeddings(texts);
@@ -68,7 +70,6 @@ export class ChunkEmbedderService {
       throw new Error('Embedding generation failed - count mismatch');
     }
 
-    // 4. Store embeddings back to database
     let embedded = 0;
     let failed = 0;
 
@@ -77,15 +78,12 @@ export class ChunkEmbedderService {
       const embedding = embeddings[i];
 
       try {
-        // Validate embedding dimensions
         if (!this.embedding.validateEmbedding(embedding)) {
           this.logger.warn(`Skipping chunk ${chunk.id} - invalid embedding dimensions`);
           failed++;
           continue;
         }
 
-        // Store embedding in database using raw SQL
-        // pgvector requires the array to be cast to vector type
         const embeddingStr = `[${embedding.join(',')}]`;
         await this.prisma.$executeRawUnsafe(
           `UPDATE document_chunks SET embedding = $1::vector WHERE id = $2`,
@@ -105,16 +103,16 @@ export class ChunkEmbedderService {
       }
     }
 
-    this.logger.log(
-      `Completed embedding for document ${documentId}: ${embedded} embedded, ${failed} failed`
-    );
-
-    return { embedded, skipped: failed };
+    this.logger.log(`Completed embedding: ${embedded} embedded, ${failed} failed`);
+    return { embedded, failed };
   }
 
   /**
    * Generates embeddings for all chunks in a repository.
-   * Useful for batch processing after initial ingestion.
+   * Fetches chunks across every document in one query and embeds them
+   * together in Voyage-sized batches (EmbeddingService.batchSize), instead of
+   * one API call per document — that fragmentation meant a 92-file repo made
+   * 92+ separate rate-limited calls instead of ~1 per 128 chunks.
    */
   async embedRepository(repositoryId: string): Promise<{
     embedded: number;
@@ -123,15 +121,9 @@ export class ChunkEmbedderService {
   }> {
     this.logger.log(`Starting embedding generation for repository ${repositoryId}`);
 
-    // Get all documents in repository that have chunks without embeddings
-    const documents = await (this.prisma as any).repositoryDocument.findMany({
-      where: {
-        repositoryId,
-      },
-      select: {
-        id: true,
-        path: true,
-      },
+    const documents = await this.prisma.repositoryDocument.findMany({
+      where: { repositoryId },
+      select: { id: true },
     });
 
     if (documents.length === 0) {
@@ -139,29 +131,28 @@ export class ChunkEmbedderService {
       return { embedded: 0, skipped: 0, documents: 0 };
     }
 
-    this.logger.log(`Processing ${documents.length} documents in repository`);
+    const chunks = await this.prisma.documentChunk.findMany({
+      where: { document: { repositoryId } },
+      select: { id: true, content: true },
+    });
 
-    let totalEmbedded = 0;
-    let totalSkipped = 0;
-
-    for (const doc of documents) {
-      try {
-        const result = await this.embedChunksForDocument(doc.id);
-        totalEmbedded += result.embedded;
-        totalSkipped += result.skipped;
-      } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        this.logger.error(`Failed to embed document ${doc.id} (${doc.path}): ${message}`);
-        // Continue with next document instead of failing entirely
-      }
+    if (chunks.length === 0) {
+      this.logger.debug(`No chunks found for repository ${repositoryId}`);
+      return { embedded: 0, skipped: 0, documents: documents.length };
     }
 
     this.logger.log(
-      `Completed embedding for repository ${repositoryId}: ` +
-        `${totalEmbedded} embedded, ${totalSkipped} skipped across ${documents.length} documents`
+      `Embedding ${chunks.length} chunks across ${documents.length} documents`
     );
 
-    return { embedded: totalEmbedded, skipped: totalSkipped, documents: documents.length };
+    const { embedded, failed } = await this.embedChunks(chunks);
+
+    this.logger.log(
+      `Completed embedding for repository ${repositoryId}: ` +
+        `${embedded} embedded, ${failed} failed across ${documents.length} documents`
+    );
+
+    return { embedded, skipped: failed, documents: documents.length };
   }
 
   /**
@@ -173,17 +164,18 @@ export class ChunkEmbedderService {
     pending: number;
     percentComplete: number;
   }> {
-    const [total, embedded] = await Promise.all([
-      (this.prisma as any).documentChunk.count({
+    const [total, embeddedRows] = await Promise.all([
+      this.prisma.documentChunk.count({
         where: { documentId },
       }),
-      (this.prisma as any).documentChunk.count({
-        where: {
-          documentId,
-          embedding: { not: null },
-        },
-      }),
+      // `embedding` is an Unsupported("vector") column — Prisma's query
+      // builder can't filter on it, so this needs raw SQL.
+      this.prisma.$queryRawUnsafe<Array<{ count: bigint }>>(
+        `SELECT COUNT(*) as count FROM document_chunks WHERE "documentId" = $1 AND embedding IS NOT NULL`,
+        documentId
+      ),
     ]);
+    const embedded = Number(embeddedRows[0]?.count ?? 0);
 
     const pending = total - embedded;
     const percentComplete = total === 0 ? 0 : Math.round((embedded / total) * 100);

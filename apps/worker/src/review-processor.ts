@@ -7,20 +7,41 @@ import type {
 } from '@codelens-ai/types';
 import { RAGPromptService, RetrievalService } from '@codelens-ai/rag';
 
-// Import SearchService implementation
-// Note: SearchService is defined in the API and uses pgvector queries
-// For the worker to use it, we re-export from the RAG package or create a client
-// For now, we'll create a mock SearchService that makes HTTP calls to the API
+const API_URL = process.env.API_URL ?? 'http://localhost:8080';
+
+/**
+ * Calls the API's internal search endpoint, which runs the real pgvector
+ * similarity query (SearchService). The worker has no user session, so this
+ * hits the unguarded /api/search/internal/similar route instead of the
+ * public one.
+ */
 class SearchServiceClient {
   async searchSimilarCode(
     query: string,
     repositoryId: string,
     options?: { commitSha?: string; branch?: string; limit?: number }
   ) {
-    // This would call the API in a real implementation
-    // For now, return empty results (can be enabled when API endpoints exist)
-    console.log(`[SEARCH] Query: "${query}" in repo ${repositoryId}`, options);
-    return [];
+    try {
+      const response = await fetch(`${API_URL}/api/search/internal/similar`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query, repositoryId, ...options }),
+      });
+
+      if (!response.ok) {
+        console.warn(
+          `[SEARCH] API returned ${response.status} for query "${query}" — continuing without this result`
+        );
+        return [];
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.warn(
+        `[SEARCH] Request failed: ${(error as Error).message} — continuing without this result`
+      );
+      return [];
+    }
   }
 }
 
@@ -68,8 +89,8 @@ export async function processReview(data: ReviewJobData): Promise<void> {
     `[RAG] Processing PR ${repo.fullName}#${pr.number} with RAG context`
   );
 
-  // Step 1: Fetch the diff (placeholder in this implementation)
-  const diff = await fetchPRDiff(pr);
+  // Step 1: Fetch the real PR diff from GitHub
+  const diff = await fetchPRDiff(repo.fullName, pr.number, data.githubToken);
 
   // Step 2: Extract changed files from the PR for context retrieval
   // Format: [{ path: string, status: 'added'|'modified'|'deleted' }]
@@ -205,25 +226,38 @@ function extractChangedFiles(diff: string): Array<{ path: string; status: 'added
   return files.length > 0 ? files : [];
 }
 
-/**
- * Fetch PR diff from GitHub API.
- * In this implementation, returns a placeholder.
- * Real implementation would call GitHub's /repos/{owner}/{repo}/pulls/{number}/files
- */
-async function fetchPRDiff(pr: any): Promise<string> {
-  // Placeholder implementation
-  return `
-diff --git a/src/example.ts b/src/example.ts
-index abc123..def456 100644
---- a/src/example.ts
-+++ b/src/example.ts
-@@ -1,5 +1,5 @@
- export function getData() {
--  return fetch('/api/data');
-+  return fetch('/api/data', { method: 'GET' });
- }
+const GITHUB_API_BASE = 'https://api.github.com';
+const MAX_DIFF_BYTES = 400_000;
 
-`.trim();
+/**
+ * Fetch the unified diff for a PR directly from GitHub's API.
+ * Mirrors GitHubApiService.getPullRequestDiff in apps/api — duplicated here
+ * because the worker runs standalone, outside the Nest DI container.
+ */
+async function fetchPRDiff(
+  repositoryFullName: string,
+  prNumber: number,
+  githubToken: string
+): Promise<string> {
+  const response = await fetch(
+    `${GITHUB_API_BASE}/repos/${repositoryFullName}/pulls/${prNumber}`,
+    {
+      headers: {
+        Authorization: `Bearer ${githubToken}`,
+        Accept: 'application/vnd.github.v3.diff',
+        'X-GitHub-Api-Version': '2022-11-28',
+      },
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error(
+      `Failed to fetch diff for ${repositoryFullName}#${prNumber}: ${response.status} ${response.statusText}`
+    );
+  }
+
+  const diff = await response.text();
+  return diff.length > MAX_DIFF_BYTES ? diff.slice(0, MAX_DIFF_BYTES) : diff;
 }
 
 

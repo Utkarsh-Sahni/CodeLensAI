@@ -46,6 +46,10 @@ export const configuration = () => ({
   redis: {
     url: process.env.REDIS_URL ?? 'redis://localhost:6379',
   },
+
+  voyage: {
+    apiKey: process.env.VOYAGE_API_KEY ?? '',
+  },
 });
 
 export type AppConfig = ReturnType<typeof configuration>;

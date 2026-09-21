@@ -329,9 +329,9 @@ model DocumentChunk {
   // Chunk sequence number within the document
   chunkIndex Int
 
-  // Vector embedding stored as JSON string for now
-  // Can be migrated to pgvector later when extension is available
-  embeddingJson String?
+  // pgvector column (voyage-code-3, 1024 dimensions). Prisma can't model
+  // this natively, so raw SQL is used to read/write it (see ChunkEmbedderService).
+  embedding Unsupported("vector(1024)")?
 
   // Metadata for search refinement
   metadata Json?

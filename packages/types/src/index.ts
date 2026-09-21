@@ -111,9 +111,11 @@ export interface RepositoryDocument {
 export interface ReviewJobData {
   reviewId: string;
   pullRequestId: string;
+  repositoryId: string;
   repositoryFullName: string;
   prNumber: number;
   commitSha: string;
+  githubToken: string; // OAuth token to fetch the PR diff
 }
 
 export const REVIEW_QUEUE_NAME = 'review';

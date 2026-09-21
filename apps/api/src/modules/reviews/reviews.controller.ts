@@ -1,7 +1,6 @@
 import { Controller, Get, Post, Param, Query, UseGuards, BadRequestException } from '@nestjs/common';
 import { SessionGuard } from '../auth/session.guard';
 import { CurrentUserId } from '../auth/current-user.decorator';
-import type { ReviewJobData } from '@codelens-ai/types';
 import { ReviewsService } from './reviews.service';
 import { ReviewQueueService } from './review-queue.service';
 
@@ -44,15 +43,7 @@ export class ReviewsController {
     }
 
     await this.reviews.resetReview(reviewId);
-
-    const jobData: ReviewJobData = {
-      reviewId: review.id,
-      pullRequestId: review.pullRequest.id,
-      repositoryFullName: review.pullRequest.repository.fullName,
-      prNumber: review.pullRequest.number,
-      commitSha: review.commitSha,
-    };
-    await this.queue.enqueueReview(jobData);
+    await this.queue.enqueueReview(review.id);
 
     return { success: true, message: 'Review queued for retry' };
   }

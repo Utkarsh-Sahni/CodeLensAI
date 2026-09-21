@@ -73,9 +73,11 @@ export interface RepositoryDocument {
 export interface ReviewJobData {
     reviewId: string;
     pullRequestId: string;
+    repositoryId: string;
     repositoryFullName: string;
     prNumber: number;
     commitSha: string;
+    githubToken: string;
 }
 export declare const REVIEW_QUEUE_NAME = "review";
 /** Job payload for repository ingestion (file fetching, chunking, embedding). */

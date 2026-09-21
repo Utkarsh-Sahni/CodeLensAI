@@ -1,7 +1,6 @@
 import { Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { PullRequestState } from '@prisma/client';
-import type { ReviewJobData } from '@codelens-ai/types';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CryptoService } from '../auth/crypto.service';
 import { ReviewQueueService } from '../reviews/review-queue.service';
@@ -154,14 +153,7 @@ export class WebhooksService {
     );
 
     // Enqueue the review for the worker to process.
-    const jobData: ReviewJobData = {
-      reviewId: review.id,
-      pullRequestId: record.id,
-      repositoryFullName: repository.fullName,
-      prNumber: pr.number,
-      commitSha: pr.head.sha,
-    };
-    await this.reviewQueue.enqueueReview(jobData);
+    await this.reviewQueue.enqueueReview(review.id);
 
     return {
       pullRequestId: record.id,
