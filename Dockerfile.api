@@ -27,11 +27,8 @@ WORKDIR /app
 # Install dumb-init for proper signal handling
 RUN apk add --no-cache dumb-init
 
-# Copy built application and dependencies from builder
-COPY --from=builder /app/node_modules ./node_modules
-COPY --from=builder /app/packages ./packages
-COPY --from=builder /app/apps/api/dist ./apps/api/dist
-COPY --from=builder /app/apps/api/package.json ./apps/api/
+# Copy entire app from builder (simpler and ensures everything is there)
+COPY --from=builder /app ./
 
 # Create non-root user for security
 RUN addgroup -g 1001 -S nodejs && \
@@ -40,6 +37,9 @@ RUN addgroup -g 1001 -S nodejs && \
 USER nodejs
 
 WORKDIR /app
+
+# Set NODE_PATH so modules can be resolved
+ENV NODE_PATH=/app/node_modules
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
