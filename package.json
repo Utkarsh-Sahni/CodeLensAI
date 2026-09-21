@@ -8,10 +8,12 @@
     "dev:api": "pnpm --filter '@codelens-ai/api' dev",
     "dev:web": "pnpm --filter '@codelens-ai/web' dev",
     "dev:worker": "pnpm --filter '@codelens-ai/worker' dev",
-    "build": "pnpm --recursive run build",
+    "build": "pnpm --filter !@codelens-ai/config --recursive run build",
+    "build:core": "pnpm --filter '@codelens-ai/api' --filter '@codelens-ai/worker' --filter '@codelens-ai/rag' run build",
     "lint": "pnpm --recursive run lint",
     "format": "prettier --write .",
-    "type-check": "pnpm --recursive run type-check"
+    "type-check": "pnpm --filter !@codelens-ai/config --recursive run type-check",
+    "type-check:core": "pnpm --filter '@codelens-ai/api' --filter '@codelens-ai/worker' --filter '@codelens-ai/rag' run type-check"
   },
   "devDependencies": {
     "eslint": "^8.55.0",
