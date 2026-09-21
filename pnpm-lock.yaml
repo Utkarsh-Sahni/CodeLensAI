@@ -26,6 +26,9 @@ importers:
       '@codelens-ai/config':
         specifier: workspace:*
         version: link:../../packages/config
+      '@codelens-ai/rag':
+        specifier: workspace:*
+        version: link:../../packages/rag
       '@codelens-ai/types':
         specifier: workspace:*
         version: link:../../packages/types
@@ -136,6 +139,9 @@ importers:
       '@codelens-ai/config':
         specifier: workspace:*
         version: link:../../packages/config
+      '@codelens-ai/rag':
+        specifier: workspace:*
+        version: link:../../packages/rag
       '@codelens-ai/types':
         specifier: workspace:*
         version: link:../../packages/types
@@ -155,6 +161,12 @@ importers:
       '@codelens-ai/types':
         specifier: workspace:*
         version: link:../types
+
+  packages/rag:
+    dependencies:
+      '@prisma/client':
+        specifier: '*'
+        version: 5.22.0(prisma@5.22.0)
 
   packages/types: {}
 

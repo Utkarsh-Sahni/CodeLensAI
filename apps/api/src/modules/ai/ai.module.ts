@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { RAGPromptService } from './rag-prompt.service';
+import { RAGPromptService } from '@codelens-ai/rag';
 
 @Module({
   providers: [RAGPromptService],

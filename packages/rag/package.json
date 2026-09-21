@@ -1,0 +1,21 @@
+{
+  "name": "@codelens-ai/rag",
+  "version": "0.1.0",
+  "description": "RAG (Retrieval-Augmented Generation) services for CodeLensAI",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "require": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "type-check": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "@prisma/client": "*"
+  },
+  "devDependencies": {}
+}

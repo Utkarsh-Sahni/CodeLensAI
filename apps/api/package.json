@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@codelens-ai/config": "workspace:*",
+    "@codelens-ai/rag": "workspace:*",
     "@codelens-ai/types": "workspace:*",
     "@nestjs/common": "^10.3.0",
     "@nestjs/config": "^3.1.1",

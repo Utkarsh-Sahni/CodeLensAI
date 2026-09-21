@@ -5,25 +5,15 @@ import type {
   FindingSeverity,
   ReviewJobData,
 } from '@codelens-ai/types';
+import { RAGPromptService } from '@codelens-ai/rag';
 
 const prisma = new PrismaClient();
 const claude = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY,
 });
 
-/**
- * NOTE: RAG services (RetrievalService, RAGPromptService) are defined in the API.
- * Phase 10 integrates them into ReviewProcessor.
- *
- * Currently, this implementation demonstrates the flow without importing
- * the API services to avoid circular dependencies. In production:
- *
- * Option 1: Move RAG services to a shared package (recommended)
- * Option 2: Call RAG endpoints via HTTP from worker
- * Option 3: Load services dynamically after API is initialized
- *
- * See: PHASE10_INTEGRATION_NOTES.md for implementation details
- */
+// Initialize RAG service
+const ragPromptService = new RAGPromptService();
 
 interface ParsedFinding {
   severity: FindingSeverity;
@@ -86,9 +76,7 @@ export async function processReview(data: ReviewJobData): Promise<void> {
   }
 
   // Step 4: Build RAG-enhanced prompt (Phase 8)
-  // NOTE: In production, call RAGPromptService.buildCodeReviewPrompt()
-  // This formats retrieved context with metadata for Claude
-  const prompt = buildRAGPrompt({
+  const prompt = ragPromptService.buildCodeReviewPrompt({
     diff,
     retrievedContext,
     repositoryName: repo.fullName,
@@ -99,7 +87,7 @@ export async function processReview(data: ReviewJobData): Promise<void> {
   });
 
   // Step 5: Get prompt metrics for monitoring
-  const metrics = getPromptMetrics({
+  const metrics = ragPromptService.getPromptMetrics({
     diff,
     retrievedContext,
     repositoryName: repo.fullName,
@@ -221,105 +209,6 @@ index abc123..def456 100644
 `.trim();
 }
 
-/**
- * Build RAG-enhanced prompt combining diff + repository context.
- * This is a simplified version of RAGPromptService.buildCodeReviewPrompt()
- * In production, use the real service from ai/rag-prompt.service.ts
- */
-function buildRAGPrompt(input: {
-  diff: string;
-  retrievedContext: any[];
-  repositoryName: string;
-  prTitle?: string;
-  prDescription?: string;
-  baseSha?: string;
-  headSha?: string;
-}): string {
-  const hasContext = input.retrievedContext.length > 0;
-
-  let contextSection = '';
-  if (hasContext) {
-    contextSection = '## Repository Context\n\n';
-    input.retrievedContext.forEach((chunk, i) => {
-      const relevance = Math.round((chunk.score || 0) * 100);
-      contextSection += `### ${i + 1}. ${chunk.path}\n\n`;
-      contextSection += `**Lines ${chunk.startLine}-${chunk.endLine}** • Relevance: ${relevance}%\n\n`;
-      if (chunk.symbolName) {
-        contextSection += `**Symbol:** \`${chunk.symbolName}\``;
-        if (chunk.symbolType) {
-          contextSection += ` (${chunk.symbolType})`;
-        }
-        contextSection += '\n\n';
-      }
-      contextSection += `\`\`\`${chunk.language || 'typescript'}\n${chunk.content}\n\`\`\`\n\n`;
-    });
-  }
-
-  return `You are an expert code reviewer specializing in TypeScript and system design.
-
-## PR Information
-${input.prTitle ? `**Title:** ${input.prTitle}` : ''}
-${input.prDescription ? `**Description:** ${input.prDescription}` : ''}
-${input.baseSha ? `**Base Commit:** ${input.baseSha.substring(0, 7)}` : ''}
-${input.headSha ? `**Head Commit:** ${input.headSha.substring(0, 7)}` : ''}
-
-## Changes
-
-\`\`\`diff
-${input.diff}
-\`\`\`
-
-${hasContext ? contextSection : ''}
-
-## Review Guidelines
-
-Analyze this PR and identify:
-1. **Bugs** - Logic errors, null handling, race conditions
-2. **Security** - Auth bypass, injection, credential leaks
-3. **Incorrect Assumptions** - API contracts, behavior expectations
-4. **Regressions** - Changes that break existing functionality
-5. **Type Safety** - Missing null checks, implicit any, unsafe casts
-
-${
-  hasContext
-    ? `For each finding, cite the provided context when relevant (e.g., "See line 42 in session.service.ts").`
-    : `Note: No repository context was retrieved. Review based on the diff alone.`
-}
-
-Provide 1-5 specific, actionable findings.`;
-}
-
-/**
- * Calculate prompt metrics.
- * Simplified version of RAGPromptService.getPromptMetrics()
- */
-function getPromptMetrics(input: {
-  diff: string;
-  retrievedContext: any[];
-  repositoryName: string;
-  prTitle?: string;
-}): {
-  diffLines: number;
-  contextChunks: number;
-  contextCharacters: number;
-  totalPromptCharacters: number;
-} {
-  const diffLines = input.diff.split('\n').length;
-  const contextChunks = input.retrievedContext.length;
-  const contextCharacters = input.retrievedContext.reduce(
-    (sum, c) => sum + (c.content?.length || 0),
-    0
-  );
-  const prompt = buildRAGPrompt(input);
-  const totalPromptCharacters = prompt.length;
-
-  return {
-    diffLines,
-    contextChunks,
-    contextCharacters,
-    totalPromptCharacters
-  };
-}
 
 /**
  * Simple parser for Claude's structured output. In production, use stricter parsing.

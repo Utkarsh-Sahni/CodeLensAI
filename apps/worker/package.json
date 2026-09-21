@@ -13,6 +13,7 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^0.20.0",
     "@codelens-ai/config": "workspace:*",
+    "@codelens-ai/rag": "workspace:*",
     "@codelens-ai/types": "workspace:*",
     "@prisma/client": "^5.7.0",
     "bullmq": "^5.0.0"
