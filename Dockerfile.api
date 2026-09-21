@@ -39,7 +39,7 @@ RUN addgroup -g 1001 -S nodejs && \
 
 USER nodejs
 
-WORKDIR /app/apps/api
+WORKDIR /app
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
@@ -51,5 +51,5 @@ EXPOSE 3000
 # Use dumb-init to handle signals properly
 ENTRYPOINT ["dumb-init", "--"]
 
-# Start application
-CMD ["node", "dist/apps/api/src/main.js"]
+# Start application from /app where node_modules exist
+CMD ["node", "apps/api/dist/apps/api/src/main.js"]
