@@ -45,6 +45,15 @@ export const configuration = () => ({
 
   redis: {
     url: process.env.REDIS_URL ?? 'redis://localhost:6379',
+    // Upstash (and most managed Redis) requires TLS on a rediss:// URL, and
+    // BullMQ needs maxRetriesPerRequest: null to retry indefinitely instead
+    // of giving up on a connection blip.
+    options: {
+      maxRetriesPerRequest: null as null,
+      ...((process.env.REDIS_URL ?? '').startsWith('rediss://')
+        ? { tls: {} }
+        : {}),
+    },
   },
 
   voyage: {

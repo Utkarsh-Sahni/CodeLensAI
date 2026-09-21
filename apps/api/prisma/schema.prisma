@@ -7,8 +7,13 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  // Pooled connection (Supabase's session pooler in prod) — used by the
+  // running app for normal queries.
+  url       = env("DATABASE_URL")
+  // Direct, non-pooled connection — used only for migrations. Falls back to
+  // DATABASE_URL locally where there's no pooler distinction.
+  directUrl = env("DIRECT_URL")
 }
 
 // ---------------------------------------------------------------------------

@@ -16,6 +16,7 @@ import { AuthModule } from '../auth/auth.module';
       useFactory: (config: ConfigService) => ({
         connection: {
           url: config.get<string>('redis.url'),
+          ...config.get('redis.options'),
         },
       }),
     }),

@@ -24,6 +24,7 @@ import { INGESTION_QUEUE_NAME } from '@codelens-ai/types';
       useFactory: (config: ConfigService) => ({
         connection: {
           url: config.get<string>('redis.url'),
+          ...config.get('redis.options'),
         },
         defaultJobOptions: {
           attempts: 3,

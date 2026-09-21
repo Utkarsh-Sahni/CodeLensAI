@@ -51,6 +51,12 @@ WORKDIR /app/apps/worker
 # Environment: Worker container (for logs/monitoring)
 ENV WORKER_INSTANCE=true
 
+# Render (and similar free-tier PaaS hosts) only run "web service" processes
+# and health-check them over HTTP — main.ts starts a tiny HTTP server for
+# that check alongside the real BullMQ workers below, bound to $PORT (the
+# platform sets this; 3001 here is just this image's own default/local value).
+EXPOSE 3001
+
 # Use dumb-init to handle signals properly (important for graceful shutdown)
 ENTRYPOINT ["dumb-init", "--"]
 
