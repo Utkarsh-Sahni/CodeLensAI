@@ -4,7 +4,7 @@
   "private": true,
   "main": "./dist/apps/api/src/main.js",
   "scripts": {
-    "dev": "nest start --watch",
+    "dev": "nest build && node ./dist/apps/api/src/main.js",
     "build": "nest build",
     "start": "node dist/apps/api/src/main.js",
     "lint": "eslint src --ext .ts",
