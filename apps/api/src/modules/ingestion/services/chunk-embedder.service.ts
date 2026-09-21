@@ -28,10 +28,13 @@ export class ChunkEmbedderService {
   async embedChunksForDocument(documentId: string): Promise<{ embedded: number; skipped: number }> {
     this.logger.log(`Starting embedding generation for document ${documentId}`);
 
-    const chunks = await this.prisma.documentChunk.findMany({
-      where: { documentId },
-      select: { id: true, content: true },
-    });
+    // `embedding` is an Unsupported("vector") column — Prisma's query builder
+    // can't filter on it, so this needs raw SQL. Only chunks missing an
+    // embedding are fetched, so re-running this doesn't re-embed everything.
+    const chunks = await this.prisma.$queryRawUnsafe<ChunkToEmbed[]>(
+      `SELECT id, content FROM document_chunks WHERE "documentId" = $1 AND embedding IS NULL`,
+      documentId
+    );
 
     if (chunks.length === 0) {
       this.logger.debug(`No chunks to embed for document ${documentId}`);
@@ -145,18 +148,24 @@ export class ChunkEmbedderService {
       return { embedded: 0, skipped: 0, documents: 0 };
     }
 
-    const chunks = await this.prisma.documentChunk.findMany({
-      where: { document: { repositoryId } },
-      select: { id: true, content: true },
-    });
+    // Only chunks missing an embedding — re-running ingestion on an
+    // already-indexed repo would otherwise re-embed every existing chunk on
+    // every run, scaling Voyage API cost with total repo size instead of
+    // with what actually changed.
+    const chunks = await this.prisma.$queryRawUnsafe<ChunkToEmbed[]>(
+      `SELECT dc.id, dc.content FROM document_chunks dc
+       JOIN repository_documents rd ON dc."documentId" = rd.id
+       WHERE rd."repositoryId" = $1 AND dc.embedding IS NULL`,
+      repositoryId
+    );
 
     if (chunks.length === 0) {
-      this.logger.debug(`No chunks found for repository ${repositoryId}`);
+      this.logger.debug(`No unembedded chunks found for repository ${repositoryId}`);
       return { embedded: 0, skipped: 0, documents: documents.length };
     }
 
     this.logger.log(
-      `Embedding ${chunks.length} chunks across ${documents.length} documents`
+      `Embedding ${chunks.length} new/changed chunks across ${documents.length} documents`
     );
 
     const { embedded, failed } = await this.embedChunks(chunks);

@@ -4,6 +4,7 @@ import type { PullRequestState } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CryptoService } from '../auth/crypto.service';
 import { ReviewQueueService } from '../reviews/review-queue.service';
+import { IngestionService } from '../ingestion/ingestion.service';
 
 interface PullRequestEventPayload {
   action: string;
@@ -28,6 +29,12 @@ interface PullRequestEventPayload {
   };
 }
 
+interface PushEventPayload {
+  ref: string;
+  deleted?: boolean;
+  repository?: { id: number; full_name: string };
+}
+
 /** Actions that should trigger (or re-trigger) a review. */
 const REVIEWABLE_ACTIONS = new Set(['opened', 'reopened', 'synchronize']);
 
@@ -38,7 +45,8 @@ export class WebhooksService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly crypto: CryptoService,
-    private readonly reviewQueue: ReviewQueueService
+    private readonly reviewQueue: ReviewQueueService,
+    private readonly ingestion: IngestionService
   ) {}
 
   async handlePullRequestEvent(
@@ -46,7 +54,7 @@ export class WebhooksService {
     signature: string,
     delivery: string | undefined
   ) {
-    const payload = this.parse(raw);
+    const payload = this.parse<PullRequestEventPayload>(raw);
     const githubRepoId = payload.repository?.id;
 
     if (!githubRepoId || !payload.pull_request) {
@@ -163,6 +171,60 @@ export class WebhooksService {
   }
 
   /**
+   * Re-indexes a repository when a push lands on its default branch — that's
+   * the branch ingestion tracks and search/retrieval reads from, so pushes
+   * to other branches don't need to trigger anything here.
+   */
+  async handlePushEvent(
+    raw: Buffer,
+    signature: string,
+    delivery: string | undefined
+  ) {
+    const payload = this.parse<PushEventPayload>(raw);
+    const githubRepoId = payload.repository?.id;
+
+    if (!githubRepoId) {
+      throw new UnauthorizedException('Malformed push payload');
+    }
+
+    const repository = await this.prisma.repository.findFirst({
+      where: { githubRepoId: String(githubRepoId) },
+    });
+
+    if (!repository?.webhookSecret) {
+      throw new UnauthorizedException('Signature verification failed');
+    }
+
+    const secret = this.crypto.decrypt(repository.webhookSecret);
+    if (!verifySignature(raw, signature, secret)) {
+      this.logger.warn(
+        `Rejected push webhook for ${repository.fullName} — bad signature (delivery ${delivery})`
+      );
+      throw new UnauthorizedException('Signature verification failed');
+    }
+
+    if (payload.deleted) {
+      return { queued: false, reason: 'branch deleted' };
+    }
+
+    const pushedBranch = payload.ref.replace(/^refs\/heads\//, '');
+    if (pushedBranch !== repository.defaultBranch) {
+      this.logger.debug(
+        `Ignoring push to ${repository.fullName}@${pushedBranch} (default branch is ${repository.defaultBranch})`
+      );
+      return { queued: false, reason: 'not the default branch' };
+    }
+
+    this.logger.log(
+      `Push to ${repository.fullName}@${pushedBranch} — queuing re-ingestion`
+    );
+
+    const { jobId } = await this.ingestion.queueRepositoryIngestion(repository.id);
+
+    return { queued: true, jobId };
+  }
+
+  /**
    * For `ping`, GitHub does not tell us which repo in a way we can trust before
    * verifying, so try each repo's secret until one matches.
    */
@@ -177,9 +239,9 @@ export class WebhooksService {
     );
   }
 
-  private parse(raw: Buffer): PullRequestEventPayload {
+  private parse<T>(raw: Buffer): T {
     try {
-      return JSON.parse(raw.toString('utf8')) as PullRequestEventPayload;
+      return JSON.parse(raw.toString('utf8')) as T;
     } catch {
       throw new UnauthorizedException('Malformed JSON payload');
     }

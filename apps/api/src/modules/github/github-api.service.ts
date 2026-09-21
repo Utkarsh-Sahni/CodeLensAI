@@ -40,6 +40,7 @@ export interface GitHubPullRequest {
 export interface GitHubHook {
   id: number;
   config: { url?: string };
+  events?: string[];
 }
 
 export interface GitHubTreeItem {
@@ -146,10 +147,13 @@ export class GitHubApiService {
     return this.request<GitHubHook[]>(token, `/repos/${owner}/${repo}/hooks`);
   }
 
+  private static readonly WEBHOOK_EVENTS = ['pull_request', 'push'];
+
   /**
-   * Registers a pull_request webhook, or returns the existing one if a hook
-   * for this callback URL is already present. Idempotent, so reconnecting a
-   * repo does not pile up duplicate hooks.
+   * Registers a pull_request + push webhook, or returns the existing one if
+   * a hook for this callback URL is already present (upgrading its events
+   * first if it predates the "push" subscription). Idempotent, so
+   * reconnecting a repo does not pile up duplicate hooks.
    */
   async ensureWebhook(
     token: string,
@@ -161,6 +165,16 @@ export class GitHubApiService {
     const existing = await this.listHooks(token, owner, repo);
     const match = existing.find((h) => h.config?.url === callbackUrl);
     if (match) {
+      const hasAllEvents = GitHubApiService.WEBHOOK_EVENTS.every((event) =>
+        match.events?.includes(event)
+      );
+      if (!hasAllEvents) {
+        await this.request(token, `/repos/${owner}/${repo}/hooks/${match.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ events: GitHubApiService.WEBHOOK_EVENTS }),
+        });
+        this.logger.log(`Upgraded webhook ${match.id} events on ${owner}/${repo}`);
+      }
       this.logger.log(`Reusing webhook ${match.id} on ${owner}/${repo}`);
       return match.id;
     }
@@ -173,7 +187,7 @@ export class GitHubApiService {
         body: JSON.stringify({
           name: 'web',
           active: true,
-          events: ['pull_request'],
+          events: GitHubApiService.WEBHOOK_EVENTS,
           config: {
             url: callbackUrl,
             content_type: 'json',

@@ -55,6 +55,10 @@ export class WebhooksController {
       return { ok: true };
     }
 
+    if (event === 'push') {
+      return this.webhooks.handlePushEvent(raw, signature, delivery);
+    }
+
     if (event !== 'pull_request') {
       // Acknowledge and ignore. Returning an error would make GitHub retry.
       this.logger.debug(`Ignoring unsupported event "${event}"`);
