@@ -1,0 +1,9 @@
+-- Create user with CREATEDB permission BEFORE any database operations
+CREATE USER codelens WITH PASSWORD 'dev-password' CREATEDB;
+
+-- Grant all privileges
+GRANT ALL PRIVILEGES ON DATABASE codelens_dev TO codelens;
+GRANT ALL PRIVILEGES ON SCHEMA public TO codelens;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO codelens;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO codelens;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON FUNCTIONS TO codelens;

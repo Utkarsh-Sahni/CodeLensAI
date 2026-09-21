@@ -10,6 +10,12 @@ CREATE TYPE "FindingCategory" AS ENUM ('BUG', 'SECURITY', 'PERFORMANCE', 'STYLE'
 -- CreateEnum
 CREATE TYPE "PullRequestState" AS ENUM ('OPEN', 'CLOSED', 'MERGED');
 
+-- CreateEnum
+CREATE TYPE "DocumentLanguage" AS ENUM ('TYPESCRIPT', 'JAVASCRIPT', 'PYTHON', 'JAVA', 'GO', 'RUST', 'CPP', 'CSHARP', 'RUBY', 'PHP', 'SQL', 'MARKDOWN', 'JSON', 'YAML', 'XML', 'HTML', 'CSS', 'UNKNOWN');
+
+-- CreateEnum
+CREATE TYPE "IngestionStatus" AS ENUM ('PENDING', 'IN_PROGRESS', 'COMPLETED', 'FAILED');
+
 -- CreateTable
 CREATE TABLE "users" (
     "id" TEXT NOT NULL,
@@ -53,6 +59,16 @@ CREATE TABLE "repositories" (
     "htmlUrl" TEXT NOT NULL,
     "description" TEXT,
     "reviewEnabled" BOOLEAN NOT NULL DEFAULT false,
+    "webhookId" INTEGER,
+    "webhookSecret" TEXT,
+    "ingestionStatus" "IngestionStatus" NOT NULL DEFAULT 'PENDING',
+    "ingestionStartedAt" TIMESTAMP(3),
+    "ingestionCompletedAt" TIMESTAMP(3),
+    "ingestionError" TEXT,
+    "lastIngestedCommitSha" TEXT,
+    "filesTotal" INTEGER NOT NULL DEFAULT 0,
+    "filesProcessed" INTEGER NOT NULL DEFAULT 0,
+    "chunksCreated" INTEGER NOT NULL DEFAULT 0,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
 
@@ -98,6 +114,7 @@ CREATE TABLE "reviews" (
     "error" TEXT,
     "startedAt" TIMESTAMP(3),
     "completedAt" TIMESTAMP(3),
+    "postedToGitHub" BOOLEAN NOT NULL DEFAULT false,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
 
@@ -120,6 +137,39 @@ CREATE TABLE "findings" (
     "updatedAt" TIMESTAMP(3) NOT NULL,
 
     CONSTRAINT "findings_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "repository_documents" (
+    "id" TEXT NOT NULL,
+    "repositoryId" TEXT NOT NULL,
+    "path" TEXT NOT NULL,
+    "language" "DocumentLanguage" NOT NULL DEFAULT 'UNKNOWN',
+    "content" TEXT NOT NULL,
+    "commitSha" TEXT NOT NULL,
+    "branch" TEXT NOT NULL DEFAULT 'main',
+    "fileSha" TEXT NOT NULL,
+    "totalLines" INTEGER NOT NULL DEFAULT 0,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "repository_documents_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "document_chunks" (
+    "id" TEXT NOT NULL,
+    "documentId" TEXT NOT NULL,
+    "content" TEXT NOT NULL,
+    "startLine" INTEGER NOT NULL,
+    "endLine" INTEGER NOT NULL,
+    "chunkIndex" INTEGER NOT NULL,
+    "embeddingJson" TEXT,
+    "metadata" JSONB,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "document_chunks_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateIndex
@@ -182,6 +232,27 @@ CREATE INDEX "findings_severity_idx" ON "findings"("severity");
 -- CreateIndex
 CREATE INDEX "findings_category_idx" ON "findings"("category");
 
+-- CreateIndex
+CREATE INDEX "repository_documents_repositoryId_idx" ON "repository_documents"("repositoryId");
+
+-- CreateIndex
+CREATE INDEX "repository_documents_commitSha_idx" ON "repository_documents"("commitSha");
+
+-- CreateIndex
+CREATE INDEX "repository_documents_branch_idx" ON "repository_documents"("branch");
+
+-- CreateIndex
+CREATE INDEX "repository_documents_language_idx" ON "repository_documents"("language");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "repository_documents_repositoryId_path_key" ON "repository_documents"("repositoryId", "path");
+
+-- CreateIndex
+CREATE INDEX "document_chunks_documentId_idx" ON "document_chunks"("documentId");
+
+-- CreateIndex
+CREATE INDEX "document_chunks_chunkIndex_idx" ON "document_chunks"("chunkIndex");
+
 -- AddForeignKey
 ALTER TABLE "github_accounts" ADD CONSTRAINT "github_accounts_userId_fkey" FOREIGN KEY ("userId") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
@@ -197,3 +268,8 @@ ALTER TABLE "reviews" ADD CONSTRAINT "reviews_pullRequestId_fkey" FOREIGN KEY ("
 -- AddForeignKey
 ALTER TABLE "findings" ADD CONSTRAINT "findings_reviewId_fkey" FOREIGN KEY ("reviewId") REFERENCES "reviews"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
+-- AddForeignKey
+ALTER TABLE "repository_documents" ADD CONSTRAINT "repository_documents_repositoryId_fkey" FOREIGN KEY ("repositoryId") REFERENCES "repositories"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "document_chunks" ADD CONSTRAINT "document_chunks_documentId_fkey" FOREIGN KEY ("documentId") REFERENCES "repository_documents"("id") ON DELETE CASCADE ON UPDATE CASCADE;
