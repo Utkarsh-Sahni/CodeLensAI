@@ -1,0 +1,263 @@
+╔══════════════════════════════════════════════════════════════════════════════╗
+║                  CodeLensAI - Step-by-Step Local Setup                       ║
+║                     (Complete E2E Testing Guide)                             ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ PART 1: SETUP (One-time, ~5 minutes)                                         │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+  ┌─ Step 1: Check Prerequisites ──────────────────────────────────────────┐
+  │                                                                          │
+  │  $ node --version        → v18+ ✓                                      │
+  │  $ pnpm --version        → v8+ ✓                                       │
+  │  $ docker --version      → installed ✓                                 │
+  │  $ docker-compose --version → installed ✓                             │
+  │                                                                          │
+  │  ❌ Missing? Install from https://nodejs.org / https://docker.com     │
+  │                                                                          │
+  └──────────────────────────────────────────────────────────────────────────┘
+
+  ┌─ Step 2: Install Dependencies ─────────────────────────────────────────┐
+  │                                                                          │
+  │  $ cd /Users/utkarsh/Desktop/CodeLensAI                                │
+  │  $ pnpm install                                                        │
+  │                                                                          │
+  │  ⏱️  Takes: ~2 minutes                                                  │
+  │  ✓ When done: "up to date, audited X packages"                        │
+  │                                                                          │
+  └──────────────────────────────────────────────────────────────────────────┘
+
+  ┌─ Step 3: Setup Environment ────────────────────────────────────────────┐
+  │                                                                          │
+  │  $ cd apps/api                                                         │
+  │  $ cp .env.example .env                                               │
+  │  $ nano .env                                                           │
+  │                                                                          │
+  │  Required (defaults OK):                                               │
+  │    DATABASE_URL=postgresql://codelens:dev-password@localhost:5432/... │
+  │    REDIS_URL=redis://localhost:6379                                   │
+  │    PORT=8080                                                           │
+  │    JWT_SECRET=dev-secret-key                                          │
+  │                                                                          │
+  │  Optional (for full features):                                         │
+  │    GITHUB_CLIENT_ID=your_client_id                                    │
+  │    GITHUB_CLIENT_SECRET=your_client_secret                            │
+  │    ANTHROPIC_API_KEY=your_api_key                                     │
+  │                                                                          │
+  └──────────────────────────────────────────────────────────────────────────┘
+
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ PART 2: START SERVICES (Run in separate terminals)                           │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+  ╔═ Terminal 1: Database & Cache ════════════════════════════════════════╗
+  ║                                                                       ║
+  ║  $ docker-compose up -d postgres redis                              ║
+  ║                                                                       ║
+  ║  Verify:                                                            ║
+  ║  $ docker-compose ps                                                ║
+  ║                                                                       ║
+  ║  Expected output:                                                   ║
+  ║    NAME              STATUS                                          ║
+  ║    codelens-postgres Up (healthy)                                    ║
+  ║    codelens-redis    Up (healthy)                                    ║
+  ║                                                                       ║
+  ║  ✓ Database ready                                                   ║
+  ║                                                                       ║
+  ╚═══════════════════════════════════════════════════════════════════════╝
+
+  ┌─ Step 4: Initialize Database Schema ───────────────────────────────┐
+  │                                                                      │
+  │  (Same Terminal 1)                                                 │
+  │  $ cd apps/api                                                     │
+  │  $ pnpm prisma migrate dev                                         │
+  │                                                                      │
+  │  When prompted:                                                    │
+  │    ? Enter a name for the new migration: initial_setup            │
+  │                                                                      │
+  │  ⏱️  Takes: ~30 seconds                                             │
+  │  ✓ Your database is now in sync with your schema                  │
+  │  ✓ Generated Prisma Client                                        │
+  │                                                                      │
+  └──────────────────────────────────────────────────────────────────────┘
+
+  ╔═ Terminal 2: Start API Server ════════════════════════════════════════╗
+  ║                                                                       ║
+  ║  $ cd /Users/utkarsh/Desktop/CodeLensAI                             ║
+  ║  $ pnpm dev:api                                                     ║
+  ║                                                                       ║
+  ║  Wait for (~10 seconds):                                            ║
+  ║    [Nest] 12345 - 09/21/2026, 7:04:25 PM LOG [NestFactory]        ║
+  ║    [Nest] ... Starting Nest application...                         ║
+  ║    API running on http://localhost:8080 ✓                          ║
+  ║                                                                       ║
+  ║  ✓ API is running and ready to test                                ║
+  ║                                                                       ║
+  ╚═══════════════════════════════════════════════════════════════════════╝
+
+  ╔═ Terminal 3 (Optional): Start Worker ═════════════════════════════════╗
+  ║                                                                       ║
+  ║  $ pnpm dev:worker                                                  ║
+  ║                                                                       ║
+  ║  Expected output:                                                   ║
+  ║    [Worker] Listening for jobs on queue: reviews                   ║
+  ║    [Worker] Listening for jobs on queue: ingestion                 ║
+  ║                                                                       ║
+  ║  ✓ Worker ready to process async jobs                              ║
+  ║                                                                       ║
+  ║  Note: Worker processes code reviews asynchronously                ║
+  ║                                                                       ║
+  ╚═══════════════════════════════════════════════════════════════════════╝
+
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ PART 3: VERIFY IT'S WORKING (Quick Tests)                                   │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+  ┌─ Test 1: API Health ──────────────────────────────────────────────────┐
+  │                                                                        │
+  │  $ curl http://localhost:8080/health                                 │
+  │                                                                        │
+  │  Expected:                                                           │
+  │  {                                                                   │
+  │    "status": "ok",                                                   │
+  │    "database": "connected",                                          │
+  │    "redis": "connected"                                              │
+  │  }                                                                   │
+  │                                                                        │
+  │  ✓ All systems operational                                           │
+  │                                                                        │
+  └────────────────────────────────────────────────────────────────────────┘
+
+  ┌─ Test 2: Database Connection ─────────────────────────────────────────┐
+  │                                                                        │
+  │  $ psql postgresql://codelens:dev-password@localhost:5432/codelens_dev
+  │  > SELECT COUNT(*) FROM repositories;                               │
+  │                                                                        │
+  │  Expected: 0  (empty, no repos added yet)                            │
+  │                                                                        │
+  │  ✓ Database working                                                  │
+  │                                                                        │
+  └────────────────────────────────────────────────────────────────────────┘
+
+  ┌─ Test 3: List Repositories ───────────────────────────────────────────┐
+  │                                                                        │
+  │  $ curl http://localhost:8080/repositories                           │
+  │                                                                        │
+  │  Expected: []  (empty array, no repos yet)                           │
+  │                                                                        │
+  │  ✓ API endpoint working                                              │
+  │                                                                        │
+  └────────────────────────────────────────────────────────────────────────┘
+
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ PART 4: FULL END-TO-END TESTING (Next steps)                                 │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+  For complete E2E testing with:
+  ✓ GitHub OAuth setup
+  ✓ Repository ingestion
+  ✓ Code review testing
+  ✓ RAG quality checks
+  ✓ Full integration tests
+
+  → Read: LOCAL_SETUP_E2E_GUIDE.md
+
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ CLEANUP (When done)                                                          │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+  ┌─ Stop Services ────────────────────────────────────────────────────────┐
+  │                                                                        │
+  │  Terminal 2: Ctrl+C (stop API)                                       │
+  │  Terminal 3: Ctrl+C (stop Worker, if running)                        │
+  │  Terminal 1: docker-compose down (stop Docker)                       │
+  │                                                                        │
+  │  Data is preserved in Docker volumes                                 │
+  │  Next time: Just run docker-compose up -d                            │
+  │                                                                        │
+  └────────────────────────────────────────────────────────────────────────┘
+
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ COMMON ISSUES & FIXES                                                        │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+  Issue: "Address already in use" (port 8080 taken)
+  Fix: $ lsof -i :8080
+       $ kill -9 <PID>
+       $ pnpm dev:api
+
+  Issue: "Cannot connect to database"
+  Fix: $ docker-compose ps
+       Verify postgres shows "Up (healthy)"
+       $ docker-compose restart postgres
+
+  Issue: "Prisma migration failed"
+  Fix: $ pnpm prisma migrate reset
+       Answer "y" to drop and recreate database
+
+  Issue: "Module not found" errors
+  Fix: $ rm -rf node_modules
+       $ pnpm install
+       $ pnpm prisma generate
+
+  Issue: "Cannot find module '@nestjs/core'"
+  Fix: This shouldn't happen in local dev, but if it does:
+       $ pnpm build
+       $ pnpm dev:api
+
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ QUICK REFERENCE                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+  Start Everything:
+    Terminal 1: docker-compose up -d postgres redis
+    Terminal 2: pnpm dev:api
+    Terminal 3: pnpm dev:worker (optional)
+
+  Test:
+    curl http://localhost:8080/health
+
+  Monitor Logs:
+    docker-compose logs -f postgres
+    docker-compose logs -f redis
+    (Terminal 2 shows API logs directly)
+
+  Database Queries:
+    psql postgresql://codelens:dev-password@localhost:5432/codelens_dev
+    SELECT * FROM repositories;
+    SELECT * FROM reviews;
+
+  API Endpoints:
+    http://localhost:8080/health (health check)
+    http://localhost:8080/repositories (list repos)
+    http://localhost:8080/reviews (list reviews)
+
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ DOCUMENTATION                                                                │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+  DOCUMENTATION_INDEX.md      ← Start here for all docs
+  QUICK_START_5MIN.md         ← TL;DR version
+  LOCAL_SETUP_E2E_GUIDE.md    ← Full end-to-end testing
+  ALL_FIXES_SUMMARY.md        ← What was fixed and why
+  MASTER_RAG_SUMMARY.md       ← System architecture
+  DEVSERVER_AND_DOCKER_GUIDE.md ← Docker vs local dev
+
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║                    ✅ You're Ready to Go!                                    ║
+║                                                                              ║
+║  API Running:  http://localhost:8080 ✓                                      ║
+║  Database:     Connected ✓                                                  ║
+║  Redis:        Connected ✓                                                  ║
+║                                                                              ║
+║  Next: Add a repository and run code reviews!                              ║
+╚══════════════════════════════════════════════════════════════════════════════╝
