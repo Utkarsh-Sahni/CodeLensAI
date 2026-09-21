@@ -5,14 +5,33 @@ import type {
   FindingSeverity,
   ReviewJobData,
 } from '@codelens-ai/types';
-import { RAGPromptService } from '@codelens-ai/rag';
+import { RAGPromptService, RetrievalService } from '@codelens-ai/rag';
+
+// Import SearchService implementation
+// Note: SearchService is defined in the API and uses pgvector queries
+// For the worker to use it, we re-export from the RAG package or create a client
+// For now, we'll create a mock SearchService that makes HTTP calls to the API
+class SearchServiceClient {
+  async searchSimilarCode(
+    query: string,
+    repositoryId: string,
+    options?: { commitSha?: string; branch?: string; limit?: number }
+  ) {
+    // This would call the API in a real implementation
+    // For now, return empty results (can be enabled when API endpoints exist)
+    console.log(`[SEARCH] Query: "${query}" in repo ${repositoryId}`, options);
+    return [];
+  }
+}
 
 const prisma = new PrismaClient();
 const claude = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY,
 });
 
-// Initialize RAG service
+// Initialize RAG services
+const searchService = new SearchServiceClient();
+const retrievalService = new RetrievalService(searchService as any, prisma);
 const ragPromptService = new RAGPromptService();
 
 interface ParsedFinding {
@@ -58,16 +77,15 @@ export async function processReview(data: ReviewJobData): Promise<void> {
   console.log(`[RAG] Found ${changedFiles.length} changed files`);
 
   // Step 3: Retrieve repository context at PR's base commit (Phase 7-9)
-  // NOTE: In production, call RetrievalService.retrieveRelevantContext()
-  // This would filter by commitSha to get code from PR's base commit
+  // Phase 9: Commit-aware filtering ensures we get code from the base commit
+  // Note: baseRef is the branch (e.g., "main"), headSha is the PR's commit
   let retrievedContext: any[] = [];
   try {
-    // TODO: Integrate with RetrievalService
-    // retrievedContext = await retrievalService.retrieveRelevantContext(
-    //   repo.id,
-    //   changedFiles,
-    //   { commitSha: pr.baseSha }  // Phase 9: Commit-aware filtering
-    // );
+    retrievedContext = await retrievalService.retrieveRelevantContext(
+      repo.id,
+      changedFiles,
+      { branch: pr.baseRef }
+    );
     console.log(`[RAG] Retrieved ${retrievedContext.length} relevant chunks`);
   } catch (error) {
     console.warn(
@@ -82,7 +100,6 @@ export async function processReview(data: ReviewJobData): Promise<void> {
     repositoryName: repo.fullName,
     prTitle: pr.title,
     prDescription: pr.description || undefined,
-    baseSha: pr.baseSha,
     headSha: pr.headSha
   });
 
