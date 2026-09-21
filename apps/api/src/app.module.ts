@@ -13,6 +13,7 @@ import { AiModule } from './modules/ai/ai.module';
 import { WebhooksModule } from './modules/webhooks/webhooks.module';
 import { IngestionModule } from './modules/ingestion/ingestion.module';
 import { SearchModule } from './modules/search/search.module';
+import { RagModule } from './modules/rag/rag.module';
 
 @Module({
   imports: [
@@ -32,6 +33,7 @@ import { SearchModule } from './modules/search/search.module';
     WebhooksModule,
     IngestionModule,
     SearchModule,
+    RagModule,
   ],
 })
 export class AppModule {}
