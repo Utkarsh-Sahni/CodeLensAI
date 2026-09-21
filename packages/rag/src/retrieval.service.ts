@@ -272,8 +272,8 @@ export class RetrievalService {
       where: { repositoryId },
     });
 
-    const languages = [...new Set(docs.map((d) => d.language))];
-    const commits = [...new Set(docs.map((d) => d.commitSha))].filter(
+    const languages = [...new Set(docs.map((d: any) => d.language))];
+    const commits = [...new Set(docs.map((d: any) => d.commitSha))].filter(
       (c) => c !== null,
     );
 

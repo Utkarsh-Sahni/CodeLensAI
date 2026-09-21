@@ -456,7 +456,7 @@ curl -X POST http://localhost:8080/api/ingestion/process \
 
 # 2. Check ingestion status
 curl -X GET http://localhost:8080/api/repositories/cmub5g2gw0001dbueoevm7rmo/ingestion/status \
-  -H "Cookie: codelens_session=YOUR_SESSION_COOKIE"
+  -H "Cookie: codelens_session=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjbXR2OWlzenAwMDAwa3l2bDBxN2V2ZGE3IiwiaWF0IjoxNzg5OTg5MzQ4LCJleHAiOjE3OTA1OTQxNDh9.y6qb9MzL4AlrYWbI5ebqeP3KLhPG0g072JMoeYvODlY"
 
 # 3. Verify data in database
 # - Total documents created:
@@ -476,7 +476,7 @@ EOF
 
 # 4. RAG search query
 curl -X POST http://localhost:8080/api/search/similar \
-  -H "Cookie: codelens_session=YOUR_SESSION_COOKIE" \
+  -H "Cookie: codelens_session=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjbXR2OWlzenAwMDAwa3l2bDBxN2V2ZGE3IiwiaWF0IjoxNzg5OTg5MzQ4LCJleHAiOjE3OTA1OTQxNDh9.y6qb9MzL4AlrYWbI5ebqeP3KLhPG0g072JMoeYvODlY" \
   -H "Content-Type: application/json" \
   -d '{
     "query": "What handles authentication?",
@@ -486,7 +486,7 @@ curl -X POST http://localhost:8080/api/search/similar \
 
 # 5. Advanced search with filters
 curl -X POST http://localhost:8080/api/search/advanced \
-  -H "Cookie: codelens_session=YOUR_SESSION_COOKIE" \
+  -H "Cookie: codelens_session=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjbXR2OWlzenAwMDAwa3l2bDBxN2V2ZGE3IiwiaWF0IjoxNzg5OTg5MzQ4LCJleHAiOjE3OTA1OTQxNDh9.y6qb9MzL4AlrYWbI5ebqeP3KLhPG0g072JMoeYvODlY" \
   -H "Content-Type: application/json" \
   -d '{
     "query": "authentication session guard",
