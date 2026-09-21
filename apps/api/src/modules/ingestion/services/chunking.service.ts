@@ -42,7 +42,17 @@ export class ChunkingService {
       currentChunkLines.push(lines[i]);
       const currentContent = currentChunkLines.join('\n');
 
-      if (currentContent.length >= this.TARGET_CHUNK_SIZE || i === lines.length - 1) {
+      const isLastLine = i === lines.length - 1;
+      const shouldFlush = currentContent.length >= this.TARGET_CHUNK_SIZE || isLastLine;
+
+      // A trailing newline makes the last "line" an empty string; if that's
+      // all that's left in the current chunk (e.g. it's pure carried-over
+      // overlap of blank lines), there's nothing real to embed — skip it.
+      if (shouldFlush && currentContent.trim().length === 0) {
+        continue;
+      }
+
+      if (shouldFlush) {
         const endLine = i + 1;
         const approximateTokens = Math.ceil(currentContent.split(/\s+/).length / 0.75);
         const metadata = this.symbolExtractor.buildMetadata({

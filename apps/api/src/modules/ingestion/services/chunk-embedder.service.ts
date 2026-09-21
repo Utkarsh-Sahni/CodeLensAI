@@ -50,9 +50,23 @@ export class ChunkEmbedderService {
   private async embedChunks(
     chunks: ChunkToEmbed[]
   ): Promise<{ embedded: number; failed: number }> {
-    this.logger.log(`Found ${chunks.length} chunks to embed`);
+    // Voyage's API rejects the whole batch on a single empty/whitespace-only
+    // input, which would otherwise fail every chunk in this call, not just
+    // the bad one — guard here regardless of whether the chunker should
+    // have produced this already.
+    const validChunks = chunks.filter((chunk) => chunk.content.trim().length > 0);
+    const emptyCount = chunks.length - validChunks.length;
+    if (emptyCount > 0) {
+      this.logger.warn(`Skipping ${emptyCount} empty/whitespace-only chunk(s)`);
+    }
 
-    const texts = chunks.map((chunk) => chunk.content);
+    this.logger.log(`Found ${validChunks.length} chunks to embed`);
+
+    if (validChunks.length === 0) {
+      return { embedded: 0, failed: emptyCount };
+    }
+
+    const texts = validChunks.map((chunk) => chunk.content);
 
     let embeddings: number[][] = [];
     try {
@@ -63,18 +77,18 @@ export class ChunkEmbedderService {
       throw error;
     }
 
-    if (embeddings.length !== chunks.length) {
+    if (embeddings.length !== validChunks.length) {
       this.logger.error(
-        `Embedding count mismatch: got ${embeddings.length}, expected ${chunks.length}`
+        `Embedding count mismatch: got ${embeddings.length}, expected ${validChunks.length}`
       );
       throw new Error('Embedding generation failed - count mismatch');
     }
 
     let embedded = 0;
-    let failed = 0;
+    let failed = emptyCount;
 
-    for (let i = 0; i < chunks.length; i++) {
-      const chunk = chunks[i];
+    for (let i = 0; i < validChunks.length; i++) {
+      const chunk = validChunks[i];
       const embedding = embeddings[i];
 
       try {
@@ -94,7 +108,7 @@ export class ChunkEmbedderService {
         embedded++;
 
         if ((i + 1) % 10 === 0) {
-          this.logger.debug(`Progress: embedded ${i + 1}/${chunks.length} chunks`);
+          this.logger.debug(`Progress: embedded ${i + 1}/${validChunks.length} chunks`);
         }
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
