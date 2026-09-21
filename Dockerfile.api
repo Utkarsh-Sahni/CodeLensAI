@@ -16,6 +16,10 @@ RUN npm install -g pnpm@9 && pnpm install --frozen-lockfile --prod=false
 # Generate Prisma client
 RUN cd apps/api && pnpm prisma:generate
 
+# Build workspace packages the api depends on at runtime (their package.json
+# "main" points at ./dist/index.js, which only exists after this).
+RUN pnpm --filter '@codelens-ai/types' --filter '@codelens-ai/rag' run build
+
 # Build API
 RUN cd apps/api && pnpm run build
 

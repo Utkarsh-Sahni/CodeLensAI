@@ -18,6 +18,10 @@ RUN npm install -g pnpm@9 && pnpm install --frozen-lockfile
 # Generate Prisma client against the shared schema
 RUN pnpm --filter '@codelens-ai/api' exec prisma generate
 
+# Build workspace packages the worker depends on at runtime (their package.json
+# "main" points at ./dist/index.js, which only exists after this).
+RUN pnpm --filter '@codelens-ai/types' --filter '@codelens-ai/rag' run build
+
 # Build worker
 RUN cd apps/worker && pnpm run build
 
@@ -51,4 +55,4 @@ ENV WORKER_INSTANCE=true
 ENTRYPOINT ["dumb-init", "--"]
 
 # Start worker
-CMD ["node", "dist/main.js"]
+CMD ["node", "dist/apps/worker/src/main.js"]

@@ -141,7 +141,10 @@ export async function processReview(data: ReviewJobData): Promise<void> {
 
   const message = await claude.messages.create({
     model: 'claude-opus-5',
-    max_tokens: 2048,
+    // Generous headroom: this model's extended thinking consumes part of the
+    // budget before the actual review text, and a small limit here can cut
+    // the response off before any text block is produced at all.
+    max_tokens: 8192,
     system: 'You are an expert code reviewer. Analyze pull requests with provided repository context. When citing code, reference specific line numbers and file paths. Be concise and actionable.',
     messages: [
       {
@@ -151,8 +154,10 @@ export async function processReview(data: ReviewJobData): Promise<void> {
     ],
   });
 
-  const responseText =
-    message.content[0]?.type === 'text' ? message.content[0].text : '';
+  // Extended thinking models prepend a `thinking` block before the answer,
+  // so the text block isn't necessarily first.
+  const textBlock = message.content.find((block) => block.type === 'text');
+  const responseText = textBlock?.type === 'text' ? textBlock.text : '';
   console.log('[RAG] Claude response (first 500 chars):', responseText.slice(0, 500));
 
   // Parse findings from Claude's response (simplified; a real parser would be more robust)

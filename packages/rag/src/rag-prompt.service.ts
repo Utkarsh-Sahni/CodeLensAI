@@ -67,7 +67,18 @@ ${
     : `Note: No repository context was retrieved. Review based on the diff alone.`
 }
 
-Provide 1-5 specific, actionable findings.`;
+Provide 1-5 specific, actionable findings. If there are none, respond with
+exactly "No issues found" and nothing else.
+
+Format EVERY finding using this exact structure, with no other text before,
+between, or after the fields (this is parsed by a script, not read by a human):
+
+**Severity**: CRITICAL | HIGH | MEDIUM | LOW | INFO
+**Category**: BUG | SECURITY | PERFORMANCE | STYLE | MAINTAINABILITY | TESTING | DOCUMENTATION
+**File**: path/to/file.ts
+**Title**: Short one-line summary
+**Message**: What's wrong and why it matters
+**Suggestion**: How to fix it`;
   }
 
   /**

@@ -2,11 +2,11 @@
   "name": "@codelens-ai/worker",
   "version": "0.1.0",
   "private": true,
-  "main": "./dist/main.js",
+  "main": "./dist/apps/worker/src/main.js",
   "scripts": {
-    "dev": "node --watch dist/main.js",
+    "dev": "node --watch dist/apps/worker/src/main.js",
     "build": "tsc",
-    "start": "node dist/main.js",
+    "start": "node dist/apps/worker/src/main.js",
     "lint": "eslint src --ext .ts",
     "type-check": "tsc --noEmit"
   },
