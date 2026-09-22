@@ -24,7 +24,12 @@ export class SessionService {
       // Not readable from JavaScript — the token never reaches frontend state.
       httpOnly: true,
       secure: isProd,
-      sameSite: 'lax',
+      // The web app and API live on different subdomains in production
+      // (e.g. codelens-web-*.onrender.com vs codelensai-*.onrender.com), so
+      // the cookie must be SameSite=None to survive the cross-site fetch —
+      // "Lax" is silently dropped by the browser on cross-origin requests.
+      // None requires Secure, which is only true once we're actually on HTTPS.
+      sameSite: isProd ? 'none' : 'lax',
       path: '/',
       maxAge: this.config.get<number>('session.maxAge')! * 1000,
     };
