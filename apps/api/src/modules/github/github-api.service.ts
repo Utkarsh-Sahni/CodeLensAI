@@ -150,52 +150,55 @@ export class GitHubApiService {
   private static readonly WEBHOOK_EVENTS = ['pull_request', 'push'];
 
   /**
-   * Registers a pull_request + push webhook, or returns the existing one if
-   * a hook for this callback URL is already present (upgrading its events
-   * first if it predates the "push" subscription). Idempotent, so
-   * reconnecting a repo does not pile up duplicate hooks.
+   * Registers a pull_request + push webhook, updating the previously-stored
+   * hook in place if we have one instead of matching by callback URL. A
+   * URL match breaks the moment the callback URL changes (a new deploy host,
+   * a new tunnel) — the old hook, now unreachable, would never be found
+   * again and a fresh one gets created alongside it forever. Tracking the
+   * hook by its id (persisted on the Repository row) means reconnecting
+   * always updates or replaces that one hook, however its URL has changed.
    */
   async ensureWebhook(
     token: string,
     owner: string,
     repo: string,
     callbackUrl: string,
-    secret: string
+    secret: string,
+    existingHookId?: number
   ): Promise<number> {
-    const existing = await this.listHooks(token, owner, repo);
-    const match = existing.find((h) => h.config?.url === callbackUrl);
-    if (match) {
-      const hasAllEvents = GitHubApiService.WEBHOOK_EVENTS.every((event) =>
-        match.events?.includes(event)
-      );
-      if (!hasAllEvents) {
-        await this.request(token, `/repos/${owner}/${repo}/hooks/${match.id}`, {
+    const payload = {
+      name: 'web',
+      active: true,
+      events: GitHubApiService.WEBHOOK_EVENTS,
+      config: {
+        url: callbackUrl,
+        content_type: 'json',
+        secret,
+        insecure_ssl: '0',
+      },
+    };
+
+    if (existingHookId) {
+      try {
+        await this.request(token, `/repos/${owner}/${repo}/hooks/${existingHookId}`, {
           method: 'PATCH',
-          body: JSON.stringify({ events: GitHubApiService.WEBHOOK_EVENTS }),
+          body: JSON.stringify(payload),
         });
-        this.logger.log(`Upgraded webhook ${match.id} events on ${owner}/${repo}`);
+        this.logger.log(`Updated webhook ${existingHookId} on ${owner}/${repo}`);
+        return existingHookId;
+      } catch (error) {
+        // The hook was deleted on GitHub's side (manually, or by another
+        // client) — fall through and create a fresh one below.
+        this.logger.warn(
+          `Stored webhook ${existingHookId} on ${owner}/${repo} is gone (${(error as Error).message}); creating a new one`
+        );
       }
-      this.logger.log(`Reusing webhook ${match.id} on ${owner}/${repo}`);
-      return match.id;
     }
 
     const created = await this.request<GitHubHook>(
       token,
       `/repos/${owner}/${repo}/hooks`,
-      {
-        method: 'POST',
-        body: JSON.stringify({
-          name: 'web',
-          active: true,
-          events: GitHubApiService.WEBHOOK_EVENTS,
-          config: {
-            url: callbackUrl,
-            content_type: 'json',
-            secret,
-            insecure_ssl: '0',
-          },
-        }),
-      }
+      { method: 'POST', body: JSON.stringify(payload) }
     );
 
     this.logger.log(`Created webhook ${created.id} on ${owner}/${repo}`);

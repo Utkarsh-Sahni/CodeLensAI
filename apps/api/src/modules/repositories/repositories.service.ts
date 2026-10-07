@@ -154,7 +154,8 @@ export class RepositoriesService {
       owner,
       repo,
       this.webhookCallbackUrl(),
-      effectiveSecret
+      effectiveSecret,
+      record.webhookId ?? undefined
     );
 
     const saved = await this.prisma.repository.update({
