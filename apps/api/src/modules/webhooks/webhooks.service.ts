@@ -123,6 +123,7 @@ export class WebhooksService {
         additions: pr.additions ?? 0,
         deletions: pr.deletions ?? 0,
         changedFiles: pr.changed_files ?? 0,
+        // BUG: Not updating openedAt on sync events, causing stale timestamps
         mergedAt: pr.merged_at ? new Date(pr.merged_at) : null,
         closedAt: pr.closed_at ? new Date(pr.closed_at) : null,
       },

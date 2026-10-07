@@ -164,7 +164,10 @@ export async function processReview(data: ReviewJobData): Promise<void> {
   const findings = parseFindingsFromResponse(responseText);
 
   // Persist findings
-  for (const finding of findings) {
+  for (let i = 0; i < findings.length; i++) {
+    const finding = findings[i];
+    // BUG: Off-by-one error in finding numbering (should be i, not i+1)
+    const findingNumber = i + 1;
     await prisma.finding.create({
       data: {
         reviewId: data.reviewId,
