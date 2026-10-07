@@ -1,0 +1,59 @@
+# Single-service Render deploy: API + Worker + Web all run in one container
+# (see Dockerfile), fronted by nginx on $PORT. Replaces the previous 3
+# separate services (api/worker/web) so only one instance is billed.
+#
+# Because everything shares one public origin now, NEXT_PUBLIC_API_URL,
+# WEB_URL, API_INTERNAL_URL and GITHUB_CALLBACK_URL all resolve to that same
+# origin (`RENDER_EXTERNAL_URL`, which Render injects automatically) instead
+# of pointing at separate service hostnames.
+#
+# Still needed: a managed Postgres (Supabase, pgvector-enabled) and Redis
+# (Upstash) — this repo doesn't provision those, see apps/api/.env.example.
+
+services:
+  - type: web
+    name: codelensai
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: starter
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: WEB_URL
+        fromService:
+          type: web
+          name: codelensai
+          property: host
+      - key: API_INTERNAL_URL
+        value: http://127.0.0.1:8080
+      - key: PUBLIC_URL
+        fromService:
+          type: web
+          name: codelensai
+          property: host
+      - key: GITHUB_CALLBACK_URL
+        value: '' # set after first deploy once the public hostname is known: https://<host>/auth/github/callback
+      # Secrets and data store URLs — set these in the Render dashboard
+      # (not committed here): DATABASE_URL, DIRECT_URL, REDIS_URL,
+      # SESSION_SECRET, TOKEN_ENCRYPTION_KEY, GITHUB_CLIENT_ID,
+      # GITHUB_CLIENT_SECRET, ANTHROPIC_API_KEY, VOYAGE_API_KEY.
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: SESSION_SECRET
+        sync: false
+      - key: TOKEN_ENCRYPTION_KEY
+        sync: false
+      - key: GITHUB_CLIENT_ID
+        sync: false
+      - key: GITHUB_CLIENT_SECRET
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: VOYAGE_API_KEY
+        sync: false

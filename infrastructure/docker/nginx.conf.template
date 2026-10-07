@@ -1,0 +1,45 @@
+# Reverse proxy for the all-in-one container.
+#
+# Render routes all public traffic to a single port ($PORT, set at runtime).
+# This listens there and fans out to the three internal processes that
+# supervisord starts on fixed localhost ports:
+#   - NestJS API    -> API_PORT (bare paths below, plus anything under /api)
+#   - Next.js web   -> WEB_PORT (everything else)
+# The worker has no HTTP routes of its own (its tiny health server is only
+# for a bare "Background Worker"-style deploy, unused here) so it isn't
+# proxied — supervisord just keeps it running.
+#
+# ${PORT}, ${API_PORT}, ${WEB_PORT} are substituted by docker-entrypoint.sh
+# via envsubst before nginx starts (plain `nginx` package, not the official
+# image, so there's no automatic /docker-entrypoint.d templating here).
+
+server {
+    listen ${PORT};
+    server_name _;
+
+    client_max_body_size 25m;
+
+    # NestJS routes — keep this in sync with apps/api/src/modules/*/*.controller.ts
+    location ~ ^/(auth|health|webhooks|reviews|repositories|rag|api)(/|$) {
+        proxy_pass http://127.0.0.1:${API_PORT};
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Connection "";
+    }
+
+    # Everything else -> Next.js
+    location / {
+        proxy_pass http://127.0.0.1:${WEB_PORT};
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        # Next.js dev/hot-reload websocket upgrade support (harmless in prod)
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+    }
+}
